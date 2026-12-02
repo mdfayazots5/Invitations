@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {texture} from './cradle';
+import {texture} from './materials';
+import {createParticles} from './particles';
 
 const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const mat = (color: number, roughness = .8) => new T.MeshStandardMaterial({color, roughness});
@@ -234,13 +235,10 @@ export function createGarden(scene: T.Scene) {
   }
   scene.add(hills);
 
-  const moteMaterial = new T.MeshBasicMaterial({color: 0xf6d695, transparent: true, opacity: .72, depthWrite: false});
-  const motes = new T.InstancedMesh(new T.IcosahedronGeometry(1, 0), moteMaterial, 42);
-  motes.frustumCulled = false;
-  scene.add(motes);
+  const updateParticles = createParticles(scene);
 
   return {
-    update(time: number, curtain: number, cameraZ: number, motion: boolean) {
+    update(time: number, curtain: number, cameraZ: number, motion: boolean, density = 1) {
       for (const {side, holder} of curtains) {
         holder.position.x = side * (3.25 - .19 * curtain);
         holder.scale.x = 1 - .73 * curtain;
@@ -249,17 +247,10 @@ export function createGarden(scene: T.Scene) {
       drapes.visible = cameraZ > -.8;
       // A planting zone can be skipped once it is fully behind the camera or hidden by the garden mist.
       for (const {mesh, z} of plantingZones) mesh.visible = z < cameraZ + 12 && z > cameraZ - 46;
-      motes.visible = motion;
+      updateParticles(time, cameraZ, motion, density);
       if (!motion) return;
       lamps.forEach((lamp, index) => { lamp.scale.y = .105 + Math.sin(time * 6.5 + index * 2.3) * .023; });
-      for (let i = 0; i < motes.count; i++) {
-        poses.position.set(Math.sin(i * 9.6 + time * .14) * 5.85, .28 + ((i * .259 + time * .135) % 1) * 3.6, cameraZ - 2.0 - (i * 2.71) % 18.5);
-        poses.rotation.set(time * .14 + i, time * .4 + i, 0);
-        poses.scale.setScalar(.024 + i % 4 * .009);
-        poses.updateMatrix();
-        motes.setMatrixAt(i, poses.matrix);
-      }
-      motes.instanceMatrix.needsUpdate = true;
+
     },
   };
 }

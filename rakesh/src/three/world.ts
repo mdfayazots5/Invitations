@@ -1,76 +1,30 @@
 ﻿import * as T from 'three';
-import {createCradle, texture} from './cradle';
+import {createCradle} from './cradle';
 import {createGarden} from './garden';
-
-const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
-
-// Positions on one garden path, in invitation order.
-const stations = [
-  {eye: vec(0, 2.1, 8.4), look: vec(0, 2.3, 1), sky: '#f2b99b', mist: '#ffe2b7', sun: '#ffead0'},
-  {eye: vec(1.12, 2.65, -11.2), look: vec(0, 1.61, -19.8), sky: '#dbb69b', mist: '#fae3bc', sun: '#ffe3ba'},
-  {eye: vec(-.68, 2.17, -34.7), look: vec(0, 2.01, -44.2), sky: '#bdc8a5', mist: '#fae9c5', sun: '#fff1c9'},
-  {eye: vec(.41, 2.25, -59.7), look: vec(0, 1.83, -69.2), sky: '#e1ae94', mist: '#ffdbad', sun: '#ffd1a2'},
-  {eye: vec(-.6, 2.84, -83.2), look: vec(0, 1.72, -91.45), sky: '#aa7c7e', mist: '#f6be8c', sun: '#ffbc86'},
-].map((station) => ({...station, sky: new T.Color(station.sky), mist: new T.Color(station.mist), sun: new T.Color(station.sun)}));
-const lastStation = stations.length - 1;
-const eyePath = new T.CatmullRomCurve3(stations.map(({eye}) => eye));
-const lookPath = new T.CatmullRomCurve3(stations.map(({look}) => look));
+import {texture} from './materials';
+import {createSky} from './sky';
+import {createLights} from './lights';
+import {stations, lastStation, eyePath, lookPath} from './stations';
+import {QUALITY, tierFromProbe, requestedTier} from './quality';
 
 export type GardenWorld = Awaited<ReturnType<typeof createWorld>>;
 
 export async function createWorld(canvas: HTMLCanvasElement, art: string, reduced: MediaQueryList, onReady: (ready: boolean) => void) {
-  const renderer = new T.WebGLRenderer({canvas, antialias: true, powerPreference: 'low-power'});
+  const forced = requestedTier(location.search);
+  let tier = forced ?? 'mid';
+  const renderer = new T.WebGLRenderer({canvas, antialias: forced === 'high', powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('autotest')});
+  renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
-  let ratio = Math.min(devicePixelRatio, 1.35);
-  renderer.setPixelRatio(ratio);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[tier].dpr));
 
   const scene = new T.Scene();
   const fog = new T.Fog(stations[0].mist, 9, 36);
   scene.fog = fog;
   const camera = new T.PerspectiveCamera(48, 1, .08, 105);
-  const light = new T.HemisphereLight(0xffebd5, 0xc29270, 2.28);
-  const sun = new T.DirectionalLight(0xffdaaa, 1.9);
-  sun.position.set(-5, 7, 3);
-  scene.add(light, sun);
+  const {sun} = createLights(scene);
 
-  const skyMaterial = new T.ShaderMaterial({
-    side: T.BackSide,
-    depthWrite: false,
-    uniforms: {
-      zenith: {value: stations[0].sky.clone()},
-      horizon: {value: stations[0].mist.clone()},
-      sunTint: {value: stations[0].sun.clone()},
-    },
-    vertexShader: `
-      varying vec3 direction;
-      void main() {
-        direction = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying vec3 direction;
-      uniform vec3 zenith;
-      uniform vec3 horizon;
-      uniform vec3 sunTint;
-      void main() {
-        vec3 ray = normalize(direction);
-        float elevation = smoothstep(-0.12, 0.66, ray.y);
-        vec3 color = mix(horizon, zenith, elevation);
-        vec3 sun = normalize(vec3(0.52, 0.19, -0.84));
-        float facing = max(0.0, dot(ray, sun));
-        color = mix(color, sunTint, pow(facing, 11.0) * 0.58);
-        color = mix(color, vec3(1.0, 0.89, 0.66), smoothstep(0.9980, 0.9988, facing) * 0.68);
-        gl_FragColor = vec4(color, 1.0);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
-  const sky = new T.Mesh(new T.SphereGeometry(78, 28, 16), skyMaterial);
-  sky.frustumCulled = false;
-  sky.renderOrder = -1;
-  scene.add(sky);
+  const {sky, uniforms} = createSky(scene);
 
   const garden = createGarden(scene);
   const baby = await new T.TextureLoader().loadAsync(`${art}baby.webp`).catch(() => undefined);
@@ -112,7 +66,11 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
   let probeFrames = 0;
   const eye = new T.Vector3();
   const look = new T.Vector3();
-  const uniforms = skyMaterial.uniforms;
+  let clock = (timestamp: number) => timestamp;
+  let rawTime = Number(document.timeline.currentTime ?? 0);
+  let renderedFrames = 0;
+  let averageFps = 0;
+  let sampleStart = 0;
   let width = 0;
   let height = 0;
 
@@ -125,7 +83,9 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     camera.fov = 59;
   }
 
-  function draw(now: number) {
+  function draw(timestamp: number) {
+    rawTime = timestamp;
+    const now = clock(timestamp);
     if (!width || !height || contextLost) return;
     const motion = !reduced.matches;
     const elapsed = last ? now - last : 0;
@@ -154,7 +114,7 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     fog.color.copy(uniforms.horizon.value);
     sun.color.copy(uniforms.sunTint.value);
     const curtain = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.smoothstep(now - openTime, 0, 1450);
-    garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion);
+    garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion, QUALITY[tier].particles);
     firstCradle.rotation.z = closingCradle.rotation.z = motion ? Math.sin(now / 990) * .033 : 0;
     renderer.render(scene, camera);
 
@@ -163,15 +123,20 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
       onReady(true);
     }
 
-    if (motion && ratio > 1 && probeStart) {
+    if (!sampleStart) sampleStart = timestamp;
+    if (++renderedFrames && timestamp - sampleStart > 1000) {
+      averageFps = Math.round(renderedFrames * 1000 / (timestamp - sampleStart));
+      sampleStart = timestamp;
+      renderedFrames = 0;
+    }
+    if (motion && !forced && probeStart) {
       probeFrames++;
-      if (now - probeStart > 1300) {
-        if (probeFrames < 40) {
-          ratio = 1;
-          renderer.setPixelRatio(ratio);
-          size();
-        }
+      if (timestamp - probeStart > 1000) {
+        tier = tierFromProbe((timestamp - probeStart) / probeFrames);
+        renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[tier].dpr));
+        size();
         probeStart = 0;
+        if (new URLSearchParams(location.search).has('test')) console.info('[Rakesh 3D] tier:', tier);
       }
     }
   }
@@ -187,13 +152,13 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     frame = 0;
     if (contextLost || document.hidden) return;
     last = 0;
-    loop(performance.now());
+    loop(Number(document.timeline.currentTime ?? rawTime));
   }
 
   size();
   const observer = new ResizeObserver(() => {
     size();
-    if (reduced.matches) draw(performance.now());
+    if (reduced.matches) draw(Number(document.timeline.currentTime ?? rawTime));
   });
   observer.observe(canvas);
   document.addEventListener('visibilitychange', restart);
@@ -211,6 +176,11 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
   });
 
   return {
+    setClock(source: (timestamp: number) => number) {
+      clock = source;
+      last = 0;
+    },
+    info: () => ({tier, fps: averageFps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}),
     follow(progress: number, jump = false) {
       target = T.MathUtils.clamp(progress, 0, lastStation);
       if (jump) position = target;
@@ -218,10 +188,10 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     },
     open(animate: boolean) {
       curtainsOpen = true;
-      openTime = animate ? performance.now() : undefined;
+      openTime = animate ? clock(rawTime) : undefined;
       if (animate) {
         probeFrames = 0;
-        probeStart = openTime!;
+        probeStart = rawTime;
       }
     },
   };

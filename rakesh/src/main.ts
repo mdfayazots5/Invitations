@@ -1,7 +1,7 @@
 import './styles.css';
 import {C, TEST_MODE} from './invite.config';
 import {holdOf, OPENING, SETTINGS} from './settings';
-import type {GardenWorld} from './world';
+import type {GardenWorld} from './three/world';
 import {prepareReveal} from './reveal';
 import {createMusic} from './music';
 
@@ -125,7 +125,7 @@ layout.observe(chapters);
 pages.forEach((page) => layout.observe(page));
 
 if (!params.has('nowebgl')) {
-  void import('./world')
+  void import('./three/world')
     .then(({createWorld}) => createWorld(canvas, art, reduced, (ready) => {
       const scrollerTop = chapters.scrollTop;
       const wasAtChapter = Math.abs(scrollerTop - pages[active].offsetTop) < 2;
@@ -135,6 +135,7 @@ if (!params.has('nowebgl')) {
     }))
     .then((value) => {
       world = value;
+      if (testing) Object.assign(window, {__world: world});
       if (opened) world.open(window.performance.now() < curtainUntil);
       followWorld(true);
     })

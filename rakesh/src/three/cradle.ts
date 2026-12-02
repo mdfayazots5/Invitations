@@ -1,16 +1,7 @@
 import * as T from 'three';
+import {texture} from './materials';
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
-
-export function texture(width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  paint(canvas.getContext('2d')!);
-  const result = new T.CanvasTexture(canvas);
-  result.colorSpace = T.SRGBColorSpace;
-  return result;
-}
 
 function woodGrain() {
   return texture(256, 192, (ctx) => {
