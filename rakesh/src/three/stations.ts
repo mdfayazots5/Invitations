@@ -8,7 +8,7 @@ export const stations = [
   {eye: vec(1.12, 2.65, -11.2), look: vec(0, 1.61, -19.8), sky: '#dbb69b', mist: '#fae3bc', sun: '#ffe3ba'},
   {eye: vec(-.68, 2.17, -34.7), look: vec(0, 2.01, -44.2), sky: '#bdc8a5', mist: '#fae9c5', sun: '#fff1c9'},
   {eye: vec(.41, 2.25, -59.7), look: vec(0, 1.83, -69.2), sky: '#e1ae94', mist: '#ffdbad', sun: '#ffd1a2'},
-  {eye: vec(-.6, 2.84, -83.2), look: vec(0, 1.72, -91.45), sky: '#aa7c7e', mist: '#f6be8c', sun: '#ffbc86'},
+  {eye: vec(-.68, 2.84, -11.25), look: vec(0, 1.72, -19.45), sky: '#aa7c7e', mist: '#f6be8c', sun: '#ffbc86'},
 ].map((station) => ({...station, sky: new T.Color(station.sky), mist: new T.Color(station.mist), sun: new T.Color(station.sun)}));
 export const lastStation = stations.length - 1;
 export const eyePath = new T.CatmullRomCurve3(stations.map(({eye}) => eye));

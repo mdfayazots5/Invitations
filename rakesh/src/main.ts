@@ -126,7 +126,7 @@ pages.forEach((page) => layout.observe(page));
 
 if (!params.has('nowebgl')) {
   void import('./three/world')
-    .then(({createWorld}) => createWorld(canvas, art, reduced, (ready) => {
+    .then(({createWorld}) => createWorld(canvas, reduced, (ready) => {
       const scrollerTop = chapters.scrollTop;
       const wasAtChapter = Math.abs(scrollerTop - pages[active].offsetTop) < 2;
       document.body.classList.toggle('world-ready', ready);

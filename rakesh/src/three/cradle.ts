@@ -1,184 +1,183 @@
-import * as T from 'three';
-import {texture} from './materials';
+﻿import * as T from 'three';
+import {SHOW_BABY_FACE} from '../invite.config';
+import {batchMeshes, bevelledPanel, brassMaterial, texture, woodMaterial} from './materials';
+import {blossomGeometry, leafGeometry, leafMaterial, plantBatch, type Plant} from './flowers';
 
-const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
+export const CRADLE_Z = -19;
 
-function woodGrain() {
-  return texture(256, 192, (ctx) => {
-    const colors = ctx.createLinearGradient(0, 0, 256, 0);
-    colors.addColorStop(0, '#c89465');
-    colors.addColorStop(.48, '#edbd8e');
-    colors.addColorStop(1, '#ad6a3f');
-    ctx.fillStyle = colors;
-    ctx.fillRect(0, 0, 256, 192);
-    for (let line = 0; line < 115; line++) {
-      const x = line * 2.4;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.bezierCurveTo(x + Math.sin(line * 2) * 17, 58, x + Math.cos(line) * 15, 135, x - 2, 192);
-      ctx.strokeStyle = line % 4 ? '#62320e1f' : '#fff5ce4c';
-      ctx.lineWidth = line % 7 === 0 ? 2.2 : .7;
-      ctx.stroke();
-    }
-  });
-}
-
-export function createCradle(baby: T.Texture | undefined) {
+export function createCradle() {
   const group = new T.Group();
-  const grain = woodGrain();
-  const wood = new T.MeshStandardMaterial({color: 0xa26038, map: grain, roughness: .48});
-  const trim = new T.MeshStandardMaterial({color: 0xc98b50, map: grain, roughness: .42});
-  const dark = new T.MeshStandardMaterial({color: 0x653820, map: grain, roughness: .54});
-  const gold = new T.MeshStandardMaterial({color: 0xc3954b, roughness: .45, metalness: .24});
-  const linen = new T.MeshStandardMaterial({color: 0xffe8be, roughness: .9});
-  const pillow = new T.MeshStandardMaterial({color: 0xfff3d7, roughness: .93});
-  const ellipsoid = new T.SphereGeometry(1, 18, 12);
-  const mesh = (geometry: T.BufferGeometry, material: T.Material, position: T.Vector3) => {
-    const object = new T.Mesh(geometry, material);
-    object.position.copy(position);
-    group.add(object);
-    return object;
-  };
-  const ell = (position: T.Vector3, size: T.Vector3, material: T.Material) => {
-    const object = mesh(ellipsoid, material, position);
-    object.scale.copy(size);
-    return object;
-  };
-  const cube = (position: T.Vector3, size: T.Vector3, material: T.Material) =>
-    mesh(new T.BoxGeometry(size.x, size.y, size.z), material, position);
-  const curve = (points: T.Vector3[]) => new T.CatmullRomCurve3(points);
-  const tube = (path: T.CatmullRomCurve3, radius: number, material: T.Material, steps = 28) =>
-    mesh(new T.TubeGeometry(path, steps, radius, 8, false), material, V(0, 0, 0));
-
-  const turnedPost = new T.LatheGeometry([
-    [0, 0], [.092, 0], [.107, .07], [.08, .11], [.086, .23], [.105, .31], [.065, .44],
-    [.074, .53], [.082, .61], [.06, .74], [.064, .92], [.09, 1.09], [.066, 1.15], [.099, 1.2], [.09, 1.27], [0, 1.31],
-  ].map(([r, y]) => new T.Vector2(r, y)), 16);
-  const spindle = new T.LatheGeometry([
-    [0, 0], [.044, 0], [.041, .08], [.028, .13], [.041, .24], [.052, .32], [.034, .42], [.026, .52], [.04, .61], [.037, .68], [0, .68],
-  ].map(([r, y]) => new T.Vector2(r, y)), 10);
-
-  for (const z of [-.54, .54]) {
-    const rocker = curve([V(-1.70, .24, z), V(-1.45, .11, z), V(-.83, .034, z), V(0, 0, z), V(.83, .034, z), V(1.45, .11, z), V(1.70, .24, z)]);
-    tube(rocker, .091, wood);
-    const bead = curve(rocker.getPoints(23).map((p) => p.add(V(0, .006, Math.sign(z) * .082))));
-    tube(bead, .018, trim);
-    for (const x of [-1.65, 1.65]) ell(V(x, .225, z), V(.13, .09, .108), trim);
-    for (const x of [-1.35, 1.35]) {
-      mesh(turnedPost, wood, V(x, .11, z));
-      ell(V(x, 1.47, z), V(.10, .11, .10), trim);
-      ell(V(x, 1.37, z), V(.115, .032, .115), gold);
+  const rigid = new T.Group();
+  group.add(rigid);
+  const teak = woodMaterial();
+  const brass = brassMaterial();
+  const cord = new T.MeshStandardMaterial({color: 0x81744a, roughness: .92});
+  const fabricMap = texture(128, 128, (ctx) => {
+    ctx.fillStyle = '#fff0d3';
+    ctx.fillRect(0, 0, 128, 128);
+    for (let i = 1; i < 128; i += 2) {
+      ctx.fillStyle = i % 4 === 1 ? '#d7ba8828' : '#fff8e36b';
+      ctx.fillRect(i, 0, 1, 128);
+      ctx.fillRect(0, i, 128, 1);
     }
-    cube(V(0, .59, z), V(2.71, .19, .145), dark);
-    cube(V(0, .671, z + Math.sign(z) * .072), V(2.64, .034, .028), trim);
-    cube(V(0, .525, z + Math.sign(z) * .072), V(2.64, .023, .023), trim);
-    const rimHeight = z > 0 ? 1.09 : 1.32;
-    tube(curve([V(-1.31, rimHeight, z), V(0, rimHeight - .03, z), V(1.31, rimHeight, z)]), .061, trim, 14);
-    for (let index = 0; index < 13; index++) {
-      const rail = mesh(spindle, wood, V((index - 6) * .192, .625, z));
-      rail.scale.y = (rimHeight - .645) / .68;
-    }
-  }
-
-  for (const x of [-1.35, 1.35]) {
-    cube(V(x, .604, 0), V(.13, .2, 1.15), wood);
-    const rim = curve([V(x, 1.32, -.56), V(x, 1.53, -.35), V(x, 1.66, 0), V(x, 1.53, .35), V(x, 1.32, .56)]);
-    tube(rim, .066, trim);
-    for (let index = -2; index <= 2; index++) {
-      const rail = mesh(spindle, wood, V(x, .65, index * .174));
-      rail.scale.y = 1.38 - Math.abs(index) * .085;
-    }
-    ell(V(x * 1.02, 1.61, 0), V(.038, .075, .079), gold);
-  }
-
-  ell(V(0, .82, 0), V(1.25, .17, .52), linen);
-  const pillowMesh = ell(V(.67, .94, -.1), V(.43, .115, .37), pillow);
-  pillowMesh.rotation.y = -.2;
-  if (baby) {
-    const sprite = mesh(new T.PlaneGeometry(1.96, 1.96 * baby.image.height / baby.image.width), new T.MeshBasicMaterial({
-      map: baby, transparent: true, alphaTest: .06, side: T.DoubleSide, depthWrite: false, toneMapped: false,
-    }), V(-.07, 1.152, -.08));
-    sprite.rotation.x = -Math.PI / 2 + .42;
-  } else {
-    ell(V(-.23, .92, 0), V(.68, .15, .26), pillow);
-    const skin = new T.MeshStandardMaterial({color: 0xb8754f, roughness: .83});
-    ell(V(.58, .99, -.045), V(.22, .16, .18), skin);
-    ell(V(.66, 1.045, -.09), V(.17, .13, .16), dark);
-  }
-
-  const stem = new T.MeshStandardMaterial({color: 0x687644, roughness: .86});
-  const leaf = new T.MeshStandardMaterial({color: 0x425736, roughness: .85});
-  const garlands = [
-    curve([V(-1.42, 1.54, .62), V(-.86, 1.05, .67), V(-.29, 1.075, .66), V(.3, 1.045, .65), V(.88, 1.12, .64), V(1.39, 1.52, .62)]),
-    curve([V(-1.43, 1.42, .67), V(-.96, .79, .72), V(-.22, .52, .75), V(.58, .56, .72), V(1.2, .85, .69), V(1.4, 1.38, .64)]),
-    curve([V(-1.38, 1.51, -.56), V(-1.48, 1.47, -.24), V(-1.49, 1.46, .12), V(-1.44, 1.47, .54), V(-1.46, .92, .61), V(-1.46, .63, .57)]),
-    curve([V(1.36, 1.56, -.59), V(1.47, 1.48, -.27), V(1.47, 1.46, .14), V(1.47, 1.43, .54), V(1.44, 1.08, .63)]),
-  ];
-  garlands.forEach((path) => tube(path, .025, stem));
-  const blossoms = garlands.flatMap((path, i) => {
-    const count = [24, 26, 17, 15][i];
-    return Array.from({length: count}, (_, j) => ({point: path.getPoint((j + .4) / count), seed: i * 27 + j}));
-  });
-  const petalGeometry = new T.SphereGeometry(1, 8, 6);
-  const petals = new T.InstancedMesh(petalGeometry, new T.MeshStandardMaterial({roughness: .7}), blossoms.length * 8);
-  const centers = new T.InstancedMesh(petalGeometry, new T.MeshStandardMaterial({roughness: .72}), blossoms.length);
-  const colors = [0xffe8aa, 0xffedc5, 0xffa72c, 0xf28d19, 0xffd95c].map((c) => new T.Color(c));
-  const dummy = new T.Object3D();
-  blossoms.forEach(({point, seed}, index) => {
-    const radius = .068 + Math.sin(seed * 11) * .014;
-    const color = colors[(seed * 17 + Math.floor(seed / 3)) % colors.length];
-    for (let k = 0; k < 8; k++) {
-      const angle = k * Math.PI / 4 + seed * .7;
-      dummy.position.copy(point).add(V(Math.cos(angle) * radius * .68, Math.sin(angle) * radius * .68, .025 + Math.sin(k) * .018));
-      dummy.rotation.set(.17 * Math.sin(seed), .4 * Math.cos(seed), angle);
-      dummy.scale.set(radius * .72, radius * .38, radius * .43);
-      dummy.updateMatrix();
-      petals.setMatrixAt(index * 8 + k, dummy.matrix);
-      petals.setColorAt(index * 8 + k, color);
-    }
-    dummy.position.copy(point).add(V(0, 0, .053));
-    dummy.rotation.set(0, 0, 0);
-    dummy.scale.set(radius * .4, radius * .4, radius * .32);
-    dummy.updateMatrix();
-    centers.setMatrixAt(index, dummy.matrix);
-    centers.setColorAt(index, colors[4]);
-    if (index % 4 === 0) {
-      const sprig = ell(point.clone().add(V(.07, -.07, -.01)), V(.105, .032, .014), leaf);
-      sprig.rotation.z = seed * 1.75;
+    for (const y of [9, 14, 114, 119]) {
+      ctx.strokeStyle = '#c49551';
+      ctx.setLineDash(y % 2 ? [2, 2] : [4, 1]);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke();
     }
   });
-  group.add(petals, centers);
+  const muslin = new T.MeshPhysicalMaterial({
+    map: fabricMap, roughness: .84, sheen: .73, sheenColor: new T.Color(0xffedcb), sheenRoughness: .72,
+  });
+  const flowers = new T.MeshStandardMaterial({roughness: .73, side: T.DoubleSide, emissive: 0x573416, emissiveIntensity: .16});
+  const leaves = leafMaterial();
 
-  const featherCanvas = texture(160, 280, (ctx) => {
-    for (let filament = 0; filament < 75; filament++) {
-      const t = filament / 74;
-      for (const direction of [-1, 1]) {
-        ctx.beginPath();
-        ctx.moveTo(78, 258 - t * 177);
-        ctx.quadraticCurveTo(80 + direction * 32, 220 - t * 159, 80 + direction * Math.sin(t * Math.PI * .92) * 72, 214 - t * 201);
-        ctx.strokeStyle = ['#4a6339', '#8b9a55', '#c0a361', '#37634d'][filament % 4];
-        ctx.lineWidth = filament % 3 === 0 ? 1.7 : .85;
-        ctx.stroke();
-      }
+  function add(geometry: T.BufferGeometry, material: T.Material, x: number, y: number, z: number, parent = rigid) {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    parent.add(mesh);
+    return mesh;
+  }
+  const lathe = (profile: [number, number][]) => new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 24);
+  const post = lathe([[0, 0], [.083, 0], [.085, .12], [.109, .15], [.062, .23], [.076, .34], [.045, .51], [.068, .84], [.075, 1.08], [.106, 1.13], [.055, 1.21], [0, 1.21]]);
+  const spindle = lathe([[0, 0], [.037, 0], [.03, .06], [.021, .17], [.043, .26], [.035, .34], [.021, .46], [.033, .51], [0, .54]]);
+  const finial = lathe([[0, 0], [.071, 0], [.075, .019], [.044, .039], [.073, .081], [.062, .117], [.028, .142], [0, .153]]);
+  const rockerShape = new T.Shape();
+  rockerShape.moveTo(-1.66, .23);
+  rockerShape.bezierCurveTo(-1.12, .004, 1.14, .004, 1.66, .23);
+  rockerShape.bezierCurveTo(1.69, .28, 1.65, .35, 1.56, .33);
+  rockerShape.bezierCurveTo(.90, .13, -.87, .13, -1.57, .34);
+  rockerShape.bezierCurveTo(-1.65, .35, -1.69, .29, -1.66, .23);
+  const rocker = new T.ExtrudeGeometry(rockerShape, {depth: .13, bevelSize: .034, bevelThickness: .03, bevelSegments: 2, curveSegments: 14}).translate(0, 0, -.065);
+
+  for (const z of [-.53, .53]) {
+    add(rocker, teak, 0, 0, z);
+    for (const x of [-1.36, 1.36]) {
+      add(post, teak, x, .13, z);
+      add(finial, brass, x, 1.31, z);
     }
-    const rings = ['#77945a', '#a27942', '#3b8f7d', '#4eb5b6', '#254f81', '#172b45'];
-    rings.forEach((color, i) => {
-      ctx.beginPath();
-      ctx.ellipse(80, 82 + i * 1.4, 32 - i * 4.5, 42 - i * 5.9, 0, 0, 2 * Math.PI);
+    const low = z > 0;
+    const railY = low ? 1.00 : 1.19;
+    add(bevelledPanel(2.69, .14, .105, .024), teak, 0, .56, z);
+    add(bevelledPanel(2.69, .061, .093, .025), teak, 0, railY, z);
+    add(bevelledPanel(2.58, .012, .031, .006), brass, 0, .602, z + Math.sign(z) * .057);
+    for (let i = -4; i <= 4; i++) {
+      add(spindle, teak, i * .265, .605, z).scale.y = (railY - .60) / .54;
+    }
+  }
+
+  for (const x of [-1.36, 1.36]) {
+    add(bevelledPanel(1.09, .17, .12, .025).rotateY(Math.PI / 2), teak, x, .57, 0);
+    const crown = new T.CatmullRomCurve3([vec(x, 1.06, -.54), vec(x, 1.35, -.27), vec(x, 1.44, 0), vec(x, 1.30, .29), vec(x, 1.02, .54)]);
+    add(new T.TubeGeometry(crown, 19, .068, 9, false), teak, 0, 0, 0);
+    for (const z of [-.22, .22]) add(spindle, teak, x, .631, z).scale.y = (1.38 - Math.abs(z) * .45 - .63) / .54;
+  }
+  batchMeshes(rigid);
+
+  function cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, folds: number) {
+    const geometry = new T.SphereGeometry(1, 24, 13);
+    const positions = geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++) {
+      const px = positions.getX(i), py = positions.getY(i), pz = positions.getZ(i);
+      const ripple = Math.sin(px * 19 + pz * 16) * Math.sin(pz * 8 - py * 4) * folds;
+      positions.setXYZ(i, px * sx, py * sy + ripple, pz * sz);
+    }
+    geometry.computeVertexNormals();
+    return add(geometry, muslin, x, y, z, group);
+  }
+  cushion(0, .72, 0, 1.26, .145, .49, .012);
+  cushion(.61, .855, -.07, .44, .12, .29, .009).rotation.y = -.27;
+  const swaddle = cushion(-.24, .955, .035, .79, .225, .31, .016);
+  swaddle.rotation.set(.13, -.15, .09);
+  const cap = cushion(.55, 1.025, -.053, .265, .199, .227, .009);
+  cap.rotation.z = -.16;
+  if (SHOW_BABY_FACE) {
+    const skin = new T.MeshStandardMaterial({color: 0xb87a57, roughness: .86});
+    const head = add(new T.SphereGeometry(.18, 14, 9), skin, .62, 1.035, .084, group);
+    head.scale.set(1, .81, .48);
+    const eyes = new T.MeshStandardMaterial({color: 0x493429, roughness: .83});
+    for (const x of [.566, .663]) {
+      const closed = new T.CatmullRomCurve3([vec(x - .02, 1.06, .167), vec(x, 1.054, .172), vec(x + .021, 1.061, .167)]);
+      add(new T.TubeGeometry(closed, 6, .004, 4, false), eyes, 0, 0, 0, group);
+    }
+  }
+
+  const garland = new T.Group();
+  group.add(garland);
+  const blooms: Plant[] = [];
+  const sprigs: Plant[] = [];
+  const colors = [0xe98219, 0xffb033, 0xf7d678, 0xffeac0].map((color) => new T.Color(color));
+  for (const [z, height, sag, count] of [[.646, 1.27, .34, 22], [.71, 1.20, .67, 20], [-.59, 1.40, .16, 13]]) {
+    const path = new T.CatmullRomCurve3(Array.from({length: 15}, (_, i) => {
+      const t = i / 7 - 1;
+      return vec(t * 1.38, height - sag * (Math.cosh(1) - Math.cosh(t)) / (Math.cosh(1) - 1), z);
+    }));
+    add(new T.TubeGeometry(path, 28, .011, 5, false), cord, 0, 0, 0, garland);
+    for (let i = 0; i < count; i++) {
+      const position = path.getPoint(i / (count - 1));
+      position.z += Math.cos(i * 2.1) * .053;
+      blooms.push({position, size: .105 + (i % 4) * .023, color: colors[(i * 3 + count) % colors.length]});
+      if (i % 2 === 0) sprigs.push({
+        position: position.clone().add(vec(.016, .007, -.038)), size: .145,
+        color: new T.Color(0xb5ac67), rotation: new T.Euler(.31, i % 3 * .42, i * 1.67),
+      });
+    }
+  }
+  batchMeshes(garland);
+  garland.add(plantBatch(blossomGeometry(), flowers, blooms), plantBatch(leafGeometry(.65, 1), leaves, sprigs));
+
+  const quill = new T.Group();
+  quill.position.set(1.12, 1.10, -.48);
+  quill.rotation.z = -.27;
+  const stem = new T.MeshStandardMaterial({color: 0x7f873c, roughness: .73, side: T.DoubleSide});
+  const shaft = new T.CatmullRomCurve3([vec(0, 0, 0), vec(-.05, .61, -.11), vec(-.015, 1.13, -.15), vec(.035, 1.37, -.11)]);
+  add(new T.TubeGeometry(shaft, 21, .009, 5), cord, 0, 0, 0, quill);
+  const barbs: number[] = [];
+  for (let i = 0; i < 54; i++) {
+    const t = .23 + i * .014;
+    const point = shaft.getPoint(t);
+    const width = Math.sin(Math.PI * (t - .20) / .82) ** 1.15 * .23;
+    for (const sign of [-1, 1]) {
+      const middle = point.clone().add(vec(sign * width * .63, .072, .025));
+      const tip = point.clone().add(vec(sign * width, .146, .056));
+      const a = point.clone().add(vec(0, -.009, 0));
+      const b = middle.clone().add(vec(0, .010, 0));
+      barbs.push(...a, ...middle, ...b, ...a, ...b, ...point, ...middle, ...tip, ...b);
+    }
+  }
+  const barbGeometry = new T.BufferGeometry();
+  barbGeometry.setAttribute('position', new T.Float32BufferAttribute(barbs, 3));
+  barbGeometry.computeVertexNormals();
+  add(barbGeometry, stem, 0, 0, 0, quill);
+  const eye = texture(64, 94, (ctx) => {
+    ['#7c873f', '#ba8c50', '#30827c', '#469db0', '#254c75', '#1b2a44'].forEach((color, index) => {
       ctx.fillStyle = color;
-      ctx.fill();
+      ctx.beginPath(); ctx.ellipse(32, 47 + index * 1.8, 29 - index * 4.4, 40 - index * 6.3, 0, 0, Math.PI * 2); ctx.fill();
     });
-    ctx.beginPath();
-    ctx.moveTo(80, 103);
-    ctx.quadraticCurveTo(75, 184, 80, 275);
-    ctx.strokeStyle = '#a98649';
-    ctx.lineWidth = 3;
-    ctx.stroke();
   });
-  const feather = mesh(new T.PlaneGeometry(.64, 1.3), new T.MeshBasicMaterial({
-    map: featherCanvas, transparent: true, side: T.DoubleSide, depthWrite: false,
-  }), V(1.27, 1.84, -.49));
-  feather.rotation.set(-.13, -.25, -.25);
+  const eyeMaterial = new T.MeshStandardMaterial({map: eye, alphaTest: .3, side: T.DoubleSide, roughness: .87});
+  add(new T.PlaneGeometry(.31, .43), eyeMaterial, -.01, 1.035, -.074, quill);
+  group.add(quill);
 
-  return group;
+  return {
+    group,
+    update(time: number, motion: boolean) {
+      const rocking = motion ? Math.sin(time * Math.PI * 1.10) * .03316 : 0;
+      group.rotation.z = rocking;
+      swaddle.rotation.x = .13 + rocking * .16;
+      garland.rotation.x = motion ? Math.sin(time * Math.PI * 1.10 - .36) * .014 : 0;
+      quill.rotation.z = -.27 + rocking * .21;
+    },
+    triangles() {
+      let triangles = 0;
+      group.traverse((object) => {
+        if (!(object instanceof T.Mesh)) return;
+        const base = (object.geometry.index?.count ?? object.geometry.attributes.position.count) / 3;
+        triangles += base * (object instanceof T.InstancedMesh ? object.count : 1);
+      });
+      return triangles;
+    },
+  };
 }

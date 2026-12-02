@@ -1,5 +1,5 @@
 ﻿import * as T from 'three';
-import {createCradle} from './cradle';
+import {createCradle, CRADLE_Z} from './cradle';
 import {createGarden} from './garden';
 import {texture} from './materials';
 import {createLightShafts, createSky} from './sky';
@@ -9,7 +9,7 @@ import {QUALITY, tierFromProbe, requestedTier} from './quality';
 
 export type GardenWorld = Awaited<ReturnType<typeof createWorld>>;
 
-export async function createWorld(canvas: HTMLCanvasElement, art: string, reduced: MediaQueryList, onReady: (ready: boolean) => void) {
+export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, onReady: (ready: boolean) => void) {
   const forced = requestedTier(location.search);
   let tier = forced ?? 'mid';
   const renderer = new T.WebGLRenderer({canvas, antialias: forced === 'high', powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('autotest')});
@@ -27,15 +27,10 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
   const {sky, uniforms} = createSky(scene, lighting.direction);
 
   const garden = createGarden(scene);
-  const baby = await new T.TextureLoader().loadAsync(`${art}baby.webp`).catch(() => undefined);
-  if (baby) baby.colorSpace = T.SRGBColorSpace;
-  const firstCradle = createCradle(baby);
-  firstCradle.position.set(0, .385, -19);
-  firstCradle.rotation.y = -.11;
-  const closingCradle = firstCradle.clone(true);
-  closingCradle.position.z = -91;
-  closingCradle.rotation.y = .17;
-  scene.add(firstCradle, closingCradle);
+  const cradle = createCradle();
+  cradle.group.position.set(0, .385, CRADLE_Z);
+  cradle.group.rotation.y = -.11;
+  scene.add(cradle.group);
 
   const shadowTexture = texture(96, 96, (ctx) => {
     const gradient = ctx.createRadialGradient(48, 48, 2, 48, 48, 47);
@@ -45,22 +40,17 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 96, 96);
   });
-  for (const z of [-19, -91]) {
-    const shadow = new T.Mesh(new T.PlaneGeometry(4.5, 2.5), new T.MeshBasicMaterial({
-      map: shadowTexture, transparent: true, depthWrite: false, toneMapped: false,
-    }));
-    shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(0, .317, z);
-    scene.add(shadow);
-  }
+  const contact = new T.Mesh(new T.PlaneGeometry(4.3, 2.2), new T.MeshBasicMaterial({
+    map: shadowTexture, transparent: true, depthWrite: false, toneMapped: false,
+  }));
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.set(0, .317, CRADLE_Z);
+  scene.add(contact);
 
   scene.traverse((object) => {
     if (!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial)) return;
     object.receiveShadow = true;
     if (!(object instanceof T.InstancedMesh) && object.position.y > .14) object.castShadow = true;
-  });
-  for (const cradle of [firstCradle, closingCradle]) cradle.traverse((object) => {
-    if (object instanceof T.Mesh && object.material instanceof T.MeshStandardMaterial) object.castShadow = true;
   });
   createLightShafts(scene, -22);
   lighting.configure(tier);
@@ -126,7 +116,7 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     lighting.update(look, uniforms.sunTint.value);
     const curtain = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.smoothstep(now - openTime, 0, 1450);
     garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion, QUALITY[tier].particles);
-    firstCradle.rotation.z = closingCradle.rotation.z = motion ? Math.sin(now / 990) * .033 : 0;
+    cradle.update(now / 1000, motion);
     renderer.render(scene, camera);
 
     if (firstPaint) {
@@ -192,7 +182,7 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
       clock = source;
       last = 0;
     },
-    info: () => ({tier, fps: averageFps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}),
+    info: () => ({tier, fps: averageFps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cradleTriangles: cradle.triangles(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}),
     follow(progress: number, jump = false) {
       target = T.MathUtils.clamp(progress, 0, lastStation);
       if (jump) position = target;
