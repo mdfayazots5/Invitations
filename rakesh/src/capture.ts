@@ -37,7 +37,7 @@ export function createVideo({chapters, cover, pages, setActive}: Elements, world
     const passed = starts.reduce((last, start, index) => time >= start ? index : last, -1);
     const index = Math.max(0, passed);
     const transition = index < pages.length - 1 ? clamp((time - starts[index] - holds[index]) / glideTo(pages[index+1].id)) : 0;
-    const eased = ease(transition);
+    const eased = .5 - Math.cos(Math.PI * transition) / 2; // same sine ease as the live glide
     const shown = Math.min(pages.length - 1, index + Number(transition > .72));
     if (shown !== active) {
       active = shown;

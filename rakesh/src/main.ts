@@ -36,7 +36,7 @@ app.innerHTML = `
         <p class="invite-line">${C.invitation}</p>
         <p class="script family-occasion">${C.occasion}</p>
         <p class="eyebrow">${C.child}</p>
-        <video class="family-video grandparents" src="${import.meta.env.BASE_URL}welcome-video.mp4" muted playsinline preload="auto" aria-label="A welcome from the grandparents"></video>
+        <video class="family-video grandparents" src="${import.meta.env.BASE_URL}welcome-video.mp4" muted loop playsinline preload="auto" aria-label="A welcome from the grandparents"></video>
       </div>
       ${artBay()}
     </section>
@@ -55,7 +55,7 @@ app.innerHTML = `
         <h2 class="script" id="closing-title">With love</h2>
         <p class="closing-line">${C.closing}</p>
         <p class="eyebrow">${C.hosts}</p>
-        <video class="family-video parents" src="${import.meta.env.BASE_URL}family-video.mp4" muted playsinline preload="auto" aria-label="A video blessing from our family"></video>
+        <video class="family-video parents" src="${import.meta.env.BASE_URL}family-video.mp4" muted loop playsinline preload="metadata" aria-label="A video blessing from our family"></video>
       </div>
       ${artBay()}
     </section>
@@ -209,7 +209,7 @@ function manual() {
   if (glideFrame) {
     cancelAnimationFrame(glideFrame);
     glideFrame = 0;
-    chapters.classList.remove('gliding');
+    chapters.classList.remove('gliding', 'travelling');
   }
 }
 
@@ -217,6 +217,12 @@ function manual() {
 // Phones only allow sound after a tap: the guest has tapped "Tap to open" by then, so sound is tried first.
 function playVideoOn(index: number) {
   if (video || poster || reduced.matches) return;
+  // The parents' clip is the large one: start loading it when the event page arrives, so it is ready for the closing page.
+  const last = pageVideos.at(-1);
+  if (index >= 2 && last && last.preload !== 'auto') {
+    last.preload = 'auto';
+    last.load();
+  }
   pageVideos.forEach((clip, page) => {
     if (!clip) return;
     if (page !== index) {
@@ -244,7 +250,7 @@ function goTo(index: number, focus: boolean, instant = reduced.matches) {
   cancelAnimationFrame(glideFrame);
   const finish = () => {
     glideFrame = 0;
-    chapters.classList.remove('gliding');
+    chapters.classList.remove('gliding', 'travelling');
     setActive(index);
     followWorld(instant);
     if (focus) {
@@ -259,13 +265,15 @@ function goTo(index: number, focus: boolean, instant = reduced.matches) {
     finish();
     return;
   }
-  chapters.classList.add('gliding');
+  // The text fades out while the camera travels (see .travelling in styles.css), so it never slides over the scenery.
+  chapters.classList.add('gliding', 'travelling');
   const from = chapters.scrollTop;
   const start = performance.now();
   const duration = glideTo(page.id);
   const step = (now: number) => {
     const t = Math.min(1, (now - start) / duration);
-    const ease = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+    // Sine in-out: a slower peak speed than the old cubic ease, so the camera does not rush.
+    const ease = 0.5 - Math.cos(Math.PI * t) / 2;
     chapters.scrollTop = from + (destination - from) * ease;
     followWorld();
     if (t < 1) glideFrame = requestAnimationFrame(step);

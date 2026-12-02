@@ -260,6 +260,9 @@ body:not(.world-ready) .chapter {
 .world-ready .cover { padding-top: max(80px, calc(env(safe-area-inset-top) + 66px)); }
 .world-ready .chapter-copy, .world-ready .cover-copy { text-shadow: 0 1px 10px #fff8e9, 0 0 18px #fff1d3a0; }
 .world-ready .closing .chapter-copy { color:#fff0e1; text-shadow:0 2px 10px #1c172c; }
+/* Text fades out while the camera travels to the next place, and fades in on arrival. */
+.world-ready .chapter-copy { transition: opacity .55s ease .15s; }
+.world-ready .chapters.travelling .chapter-copy { opacity: 0; transition-duration: .3s; transition-delay: 0s; }
 /* Big and centred on the page. The clips are 16:9; a 4:3 box crops them with object-fit so faces stay in frame. */
 .family-video {
   display: block; width: min(94vw, 420px); aspect-ratio: 4 / 3; height: auto; object-fit: cover;
