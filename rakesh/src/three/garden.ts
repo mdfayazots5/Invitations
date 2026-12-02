@@ -2,7 +2,6 @@
 import {CRADLE_Z} from './cradle';
 import {batchMeshes, bevelledPanel, brassMaterial, texture} from './materials';
 import {blossomGeometry, leafGeometry, leafMaterial, plantBatch, type Plant} from './flowers';
-import {createParticles} from './particles';
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const color = (value: number) => new T.Color(value);
@@ -280,10 +279,8 @@ export function createGarden(scene: T.Scene) {
   });
 
   for(const group of [architecture,mandap,vegetation,objects,horizon]) batchMeshes(group);
-  const updateParticles=createParticles(scene);
-
   return {
-    update(time:number,opening:number,cameraZ:number,motion:boolean,density=1) {
+    update(time:number,opening:number,cameraZ:number,motion:boolean) {
       for(const {side,holder} of halves){
         holder.position.x=side*(3.05-opening*.14);
         holder.scale.x=1-opening*.76;
@@ -294,7 +291,6 @@ export function createGarden(scene: T.Scene) {
       toran.rotation.x=motion?Math.sin(time*.85)*.042:0;
       strands.forEach((strand,i)=>{strand.rotation.z=motion?Math.sin(time*1.14+i*1.38)*.038:0;});
       glow.opacity=motion?.57+Math.sin(time*8.5)*.09+Math.sin(time*12.6)*.04:.60;
-      updateParticles(time,cameraZ,motion,density);
     },
   };
 }

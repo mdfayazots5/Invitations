@@ -7,6 +7,7 @@ import {createLights} from './lights';
 import {stations, lastStation, eyePath, lookPath} from './stations';
 import {QUALITY, tierFromProbe, requestedTier} from './quality';
 import {SETTINGS} from '../settings';
+import {createParticles} from './particles';
 
 export type GardenWorld = Awaited<ReturnType<typeof createWorld>>;
 
@@ -28,6 +29,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   const {sky, uniforms} = createSky(scene, lighting.direction);
 
   const garden = createGarden(scene);
+  const particles = createParticles(scene, CRADLE_Z);
   const cradle = createCradle();
   cradle.group.position.set(0, .385, CRADLE_Z);
   cradle.group.rotation.y = -.11;
@@ -124,7 +126,8 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     lighting.update(look, uniforms.sunTint.value);
     const t = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.clamp((now - openTime) / 1450, 0, 1);
     const curtain = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-    garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion, QUALITY[tier].particles);
+    garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion);
+    particles(now / 1000, eye, motion, QUALITY[tier].particles, position, renderer.getPixelRatio());
     cradle.update(now / 1000, motion);
     renderer.render(scene, camera);
 
