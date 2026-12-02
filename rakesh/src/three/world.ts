@@ -6,6 +6,7 @@ import {createLightShafts, createSky} from './sky';
 import {createLights} from './lights';
 import {stations, lastStation, eyePath, lookPath} from './stations';
 import {QUALITY, tierFromProbe, requestedTier} from './quality';
+import {SETTINGS} from '../settings';
 
 export type GardenWorld = Awaited<ReturnType<typeof createWorld>>;
 
@@ -57,6 +58,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
 
   let position = 0;
   let target = 0;
+  let held = 0;
   let openTime: number | undefined;
   let curtainsOpen = false;
   let frame = 0;
@@ -92,29 +94,36 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     const elapsed = last ? now - last : 0;
     const dt = Math.min(elapsed, 65) / 1000;
     last = now;
-    if (motion) position += (target - position) * (1 - Math.exp(-dt * 5.7));
+    if (motion) position += (target - position) * (1 - Math.exp(-dt * 1000 / Math.max(60, SETTINGS.glideMs * .16)));
     if (!motion || Math.abs(target - position) < .002) position = target;
     const pathProgress = position / lastStation;
     eyePath.getPoint(pathProgress, eye);
     lookPath.getPoint(pathProgress, look);
-    if (motion) eye.y += .044 * Math.sin(now / 1700);
+    const steady = motion && position > .98 && Math.abs(target - position) < .035 && Math.abs(target - Math.round(target)) < .02;
+    held = steady ? Math.min(1, held + dt / 8) : Math.max(0, held - dt * 2.5);
+    if (held > 0) {
+      eye.lerp(look, .03 * held);
+      const angle = Math.sin(now / 3300) * T.MathUtils.degToRad(1.5) * held;
+      const x = eye.x - look.x, z = eye.z - look.z;
+      eye.x = look.x + x * Math.cos(angle) - z * Math.sin(angle);
+      eye.z = look.z + x * Math.sin(angle) + z * Math.cos(angle);
+    }
     camera.position.copy(eye);
     camera.lookAt(look);
     sky.position.copy(eye);
-
-    const intro = T.MathUtils.smoothstep(position, 0, 1);
-    camera.setViewOffset(width, height, 0, -height * (.07 + intro * .12), width, height);
 
     const from = Math.min(lastStation - 1, Math.floor(position));
     const weight = T.MathUtils.smoothstep(position - from, 0, 1);
     const a = stations[from];
     const b = stations[from + 1];
+    camera.setViewOffset(width, height, 0, -height * T.MathUtils.lerp(a.drop, b.drop, weight), width, height);
     uniforms.zenith.value.copy(a.sky).lerp(b.sky, weight);
     uniforms.horizon.value.copy(a.mist).lerp(b.mist, weight);
     uniforms.sunTint.value.copy(a.sun).lerp(b.sun, weight);
     fog.color.copy(uniforms.horizon.value);
     lighting.update(look, uniforms.sunTint.value);
-    const curtain = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.smoothstep(now - openTime, 0, 1450);
+    const t = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.clamp((now - openTime) / 1450, 0, 1);
+    const curtain = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
     garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion, QUALITY[tier].particles);
     cradle.update(now / 1000, motion);
     renderer.render(scene, camera);
