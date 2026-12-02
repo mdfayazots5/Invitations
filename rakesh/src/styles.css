@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   color-scheme: light;
   color: #34271f;
   background: #e8d3bc;
@@ -112,6 +112,27 @@ h1, h2, p { margin: 0; }
 .button { min-width: 138px; }
 .cover-actions .details-link { min-height: 44px; border-radius: 999px; }
 .invite-nav .details-link { padding-inline: .75rem; font-size: .69rem; }
+
+.music {
+  position: absolute;
+  z-index: 8;
+  right: 17px;
+  bottom: max(25px, calc(env(safe-area-inset-bottom) + 15px));
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.music[hidden] { display: none; }
+.music g { fill: #81502a; }
+.music .mute { stroke: #633719; }
+.music:not(.paused) .mute { display: none; }
+.music:not(.paused) .bar { transform-origin: center; animation: music-level 1s ease-in-out infinite alternate; }
+.music .bar:nth-child(even) { animation-delay: -.45s; }
+@keyframes music-level { from { transform: scaleY(.43); } to { transform: scaleY(1); } }
 
 .chapter-nav {
   position: absolute;

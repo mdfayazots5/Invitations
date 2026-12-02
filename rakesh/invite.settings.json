@@ -1,9 +1,23 @@
 {
   "autoAdvance": true,
+  "scratchDelayMs": 0,
+  "startDelayMs": 0,
   "glideMs": 950,
+  "defaultHoldMs": 6800,
+  "replayHeroHoldMs": 6800,
   "pages": [
-    {"id": "welcome", "holdMs": 6800},
-    {"id": "family", "holdMs": 7800},
-    {"id": "event", "holdMs": 10000}
-  ]
+    {"id": "welcome", "label": "Cover & cradle", "holdMs": 6800},
+    {"id": "family", "label": "Family invitation", "holdMs": 7800},
+    {"id": "event", "label": "Event details", "holdMs": 10000},
+    {"id": "closing", "label": "Closing message", "holdMs": 6000}
+  ],
+  "music": {
+    "enabled": true,
+    "file": "music.mp3",
+    "title": "Placeholder song (replace from Admin)",
+    "volume": 0.65,
+    "fadeInSec": 2.5,
+    "startAtSec": 0,
+    "loop": true
+  }
 }

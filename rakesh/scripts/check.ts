@@ -1,8 +1,24 @@
-﻿import assert from 'node:assert/strict';
-import {mkdir} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {mkdir, readFile, stat} from 'node:fs/promises';
 import {chromium, type Page} from 'playwright';
 import {preview} from 'vite';
 import {C} from '../src/invite.config.ts';
+import {SETTINGS} from '../src/settings.ts';
+
+const registry = JSON.parse(await readFile(new URL('../../invites.json', import.meta.url), 'utf8'));
+assert.ok(registry.invites.some((invite: {folder: string; branch: string}) => invite.folder === 'rakesh' && invite.branch === 'Rakesh'));
+for (const key of ['scratchDelayMs', 'startDelayMs', 'glideMs', 'defaultHoldMs', 'replayHeroHoldMs'] as const) {
+  assert.ok(Number.isFinite(SETTINGS[key]) && SETTINGS[key] >= 0, key);
+}
+assert.equal(typeof SETTINGS.autoAdvance, 'boolean');
+assert.deepEqual(SETTINGS.pages.map(({id}) => id), ['welcome', 'family', 'event', 'closing']);
+assert.ok(SETTINGS.pages.every(({label, holdMs}) => label && Number.isFinite(holdMs) && holdMs >= 0));
+const track = SETTINGS.music;
+assert.equal(typeof track.enabled, 'boolean');
+assert.equal(typeof track.loop, 'boolean');
+assert.ok(track.title && track.file.endsWith('.mp3'));
+assert.ok(track.volume >= 0 && track.volume <= 1 && track.fadeInSec >= 0 && track.startAtSec >= 0);
+assert.ok((await stat(new URL(`../public/${track.file}`, import.meta.url))).size < 4 * 1024 * 1024);
 
 const phones = [{width: 360, height: 640}, {width: 390, height: 844}, {width: 430, height: 932}];
 const server = await preview({preview: {host: '127.0.0.1', port: 0, strictPort: true}});
@@ -48,6 +64,12 @@ try {
     await checkLayout(page, '.cover');
     await page.getByRole('button', {name: 'Tap to open'}).tap();
     await atChapter(page, 'welcome');
+    for (const {id} of SETTINGS.pages) assert.equal(await page.locator(`section#${id}`).count(), 1);
+    if (viewport.width === 390 && track.enabled) {
+      await page.getByRole('button', {name: C.ui.musicPause}).waitFor();
+      await page.getByRole('button', {name: C.ui.musicPause}).click();
+      await page.getByRole('button', {name: C.ui.musicPlay}).waitFor();
+    }
     await page.getByRole('link', {name: 'Read the invitation'}).tap();
     await atChapter(page, 'family');
     assert.equal(await page.locator('#family-title').textContent(), C.hosts);
@@ -67,6 +89,11 @@ try {
     console.log(`Passed ${viewport.width}px layout, reduced motion, navigation, and illustrated fallback`);
     await page.close();
   }
+
+  const tester = await browser.newPage({viewport: phones[1]});
+  await tester.goto(`${url}?nowebgl&test`);
+  await tester.locator('#__autotest-btn').waitFor();
+  await tester.close();
 
   const rhythm = await browser.newPage({viewport: phones[1], hasTouch: true, isMobile: true});
   await rhythm.goto(`${url}?nowebgl#family`);

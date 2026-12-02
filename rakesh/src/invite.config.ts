@@ -1,3 +1,6 @@
+export const TEST_MODE = true;
+export const SHOW_BABY_FACE = false;
+
 export const C = {
   title: 'Naming Ceremony | Sunitha & Srihari',
   description: 'Sunitha & Srihari invite you to the naming ceremony of their little prince on 10 December 2026.',
@@ -15,4 +18,5 @@ export const C = {
     address: 'Marikal Mandal, Narayanpet District',
   },
   closing: 'Your presence and blessings will make our joy complete',
+  ui: {musicPlay: 'Play music', musicPause: 'Pause music'},
 } as const;

@@ -148,6 +148,8 @@ const statsOf = (d: number[]): FrameStats | null => {
 // ───────────────────────── page helpers ─────────────────────────
 
 const scrollerOf = (): HTMLElement => {
+  const declared = document.querySelector<HTMLElement>('[data-autotest-scroller]');
+  if (declared) return declared;
   const app = document.getElementById('app');
   if (app && app.scrollHeight > app.clientHeight + 40 && /(auto|scroll)/.test(getComputedStyle(app).overflowY)) return app;
   return (document.scrollingElement as HTMLElement) || document.documentElement;

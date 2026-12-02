@@ -35,11 +35,17 @@
       "name": "Fayaz & Muskan · Pastel sky 3D",
       "audience": "Groom's family",
       "site": "https://fminvitation.netlify.app/"
+    },
+    {
+      "folder": "rakesh",
+      "branch": "Rakesh",
+      "name": "Sunitha & Srihari · Naming ceremony (3D garden)",
+      "audience": "Family & friends",
+      "site": null
     }
   ],
   "extraBranches": [
     "main",
-    "Admin",
-    "Rakesh"
+    "Admin"
   ]
 }

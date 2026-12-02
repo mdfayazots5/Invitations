@@ -1,13 +1,16 @@
 import './styles.css';
-import {C} from './invite.config';
-import settings from '../invite.settings.json';
+import {C, TEST_MODE} from './invite.config';
+import {holdOf, OPENING, SETTINGS} from './settings';
 import type {GardenWorld} from './world';
 import {prepareReveal} from './reveal';
+import {createMusic} from './music';
 
 const art = `${import.meta.env.BASE_URL}art/`;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const app = document.querySelector<HTMLElement>('#app')!;
 const {event} = C;
+const params = new URLSearchParams(location.search);
+const testing = TEST_MODE && (params.has('test') || params.has('autotest'));
 const flourish = `<span class="flourish" aria-hidden="true">❦</span>`;
 const artBay = () => `<div class="art-bay" aria-hidden="true"><div class="art-halo"></div><img class="cradle-art" src="${art}cradle.webp" alt="" width="900" height="650"></div>`;
 const date = `<time datetime="${event.iso}"><span>${event.day}</span><strong>${event.date}</strong><span>${event.time}</span></time>`;
@@ -18,7 +21,7 @@ app.innerHTML = `
   <header class="invite-nav" aria-label="Invitation navigation" inert>
     <a href="#event" class="details-link liquid">Event details</a>
   </header>
-  <main class="chapters" aria-label="Naming ceremony invitation" tabindex="-1" inert>
+  <main class="chapters" aria-label="Naming ceremony invitation" tabindex="-1" data-autotest-scroller inert>
     <section class="chapter welcome" id="welcome" aria-labelledby="welcome-title">
       <div class="chapter-copy">
         ${flourish}
@@ -96,12 +99,13 @@ const coverCopy = cover.querySelector<HTMLElement>('.cover-copy')!;
 const chapterNav = app.querySelector<HTMLElement>('.chapter-nav')!;
 const chapterLinks = Array.from(chapterNav.querySelectorAll('a'));
 const canvas = app.querySelector<HTMLCanvasElement>('#world')!;
+const music = createMusic(app, SETTINGS.music.enabled && !params.has('video') && !params.has('og'));
 let active = 0;
 let timer = 0;
 let scrollFrame = 0;
 let glideFrame = 0;
 let opened = false;
-let autoplay = settings.autoAdvance && !reduced.matches;
+let autoplay = SETTINGS.autoAdvance && !reduced.matches;
 let world: GardenWorld | undefined;
 let curtainUntil = 0;
 let revealAfter = 0;
@@ -120,7 +124,7 @@ const layout = new ResizeObserver(syncSwipeMode);
 layout.observe(chapters);
 pages.forEach((page) => layout.observe(page));
 
-if (!new URLSearchParams(location.search).has('nowebgl')) {
+if (!params.has('nowebgl')) {
   void import('./world')
     .then(({createWorld}) => createWorld(canvas, art, reduced, (ready) => {
       const scrollerTop = chapters.scrollTop;
@@ -160,10 +164,12 @@ function followWorld(jump = false) {
   world.follow(next + (top - previousTop) / Math.max(1, span), jump);
 }
 
-function schedule() {
+function schedule(initial = false) {
   window.clearTimeout(timer);
-  const page = settings.pages[active];
-  if (autoplay && page) timer = window.setTimeout(() => goTo(active + 1, false), page.holdMs);
+  if (autoplay && active < pages.length - 1) {
+    const delay = holdOf(pages[active].id) + (initial ? SETTINGS.startDelayMs : 0);
+    timer = window.setTimeout(() => goTo(active + 1, false), delay);
+  }
 }
 
 function manual() {
@@ -211,7 +217,7 @@ function goTo(index: number, focus: boolean, instant = reduced.matches) {
   const from = chapters.scrollTop;
   const start = performance.now();
   const step = (now: number) => {
-    const t = Math.min(1, (now - start) / settings.glideMs);
+    const t = Math.min(1, (now - start) / Math.max(1, SETTINGS.glideMs));
     const ease = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
     chapters.scrollTop = from + (destination - from) * ease;
     if (t < 1) glideFrame = requestAnimationFrame(step);
@@ -224,25 +230,34 @@ function open(index: number, withAnimation: boolean) {
   if (opened) return;
   const animate = withAnimation && !reduced.matches;
   opened = true;
-  curtainUntil = animate ? window.performance.now() + 645 : 0;
-  revealAfter = animate ? window.performance.now() + 970 : 0;
+  curtainUntil = animate ? performance.now() + OPENING.cameraDelay : 0;
+  revealAfter = animate ? performance.now() + OPENING.revealDelay : 0;
   cover.inert = true;
   chapters.inert = false;
   nav.inert = false;
   chapterNav.inert = false;
+  music.show();
   world?.open(animate);
   goTo(index, true, true);
+  schedule(true);
   cover.classList.add(animate ? 'opening' : 'dismissed');
   if (animate) {
-    window.setTimeout(() => { curtainUntil = 0; followWorld(); }, 650);
-    window.setTimeout(() => { revealAfter = 0; setActive(active); }, 975);
-    window.setTimeout(() => cover.classList.add('dismissed'), 1775);
+    window.setTimeout(() => { curtainUntil = 0; followWorld(); }, OPENING.cameraDelay);
+    window.setTimeout(() => { revealAfter = 0; setActive(active); }, OPENING.revealDelay);
+    window.setTimeout(() => cover.classList.add('dismissed'), OPENING.duration);
   }
 }
 
-app.querySelector('[data-open]')!.addEventListener('click', () => open(0, true));
+const openButton = app.querySelector<HTMLButtonElement>('[data-open]')!;
+openButton.addEventListener('click', () => {
+  open(0, true);
+  music.start();
+});
+if (testing) {
+  void import('../../shared/autotest').then(({mountTester}) => mountTester({site: 'rakesh', commit: __COMMIT__, enter: () => openButton.click()}));
+}
 app.querySelector('[data-replay]')!.addEventListener('click', () => {
-  autoplay = settings.autoAdvance && !reduced.matches;
+  autoplay = SETTINGS.autoAdvance && !reduced.matches;
   history.replaceState(null, '', '#welcome');
   goTo(0, true);
 });

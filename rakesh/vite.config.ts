@@ -25,4 +25,6 @@ export default defineConfig({
   plugins: [inviteMeta(), versionFile()],
   build: {target: 'es2020'},
   preview: {port: 4173, strictPort: true},
+  server: {fs: {allow: ['..']}},
+  define: {__COMMIT__: JSON.stringify(process.env.COMMIT_REF ?? 'local')},
 });

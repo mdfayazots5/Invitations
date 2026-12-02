@@ -14,6 +14,7 @@ const SITES = {
   muskan: 'https://muskaninvitation.netlify.app',
   muskankhanam: 'https://muskankhanam.netlify.app',
   muskanone: 'https://fminvitation.netlify.app',
+  // rakesh: set the site URL after provisioning the Rakesh Netlify site.
 };
 const clear = process.argv.includes('--clear');
 const keyFile = join(ROOT, '.autotest-key');
