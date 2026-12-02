@@ -23,12 +23,16 @@ export function createLights(scene: T.Scene, renderer: T.WebGLRenderer) {
     ctx.fillRect(0, 0, 256, 128);
   });
   sky.mapping = T.EquirectangularReflectionMapping;
-  const pmrem = new T.PMREMGenerator(renderer);
-  const environment = pmrem.fromEquirectangular(sky);
-  scene.environment = environment.texture;
   scene.environmentIntensity = .64;
-  sky.dispose();
-  pmrem.dispose();
+  let environment: T.WebGLRenderTarget | undefined;
+  function restore() {
+    environment?.dispose();
+    const pmrem = new T.PMREMGenerator(renderer);
+    environment = pmrem.fromEquirectangular(sky);
+    scene.environment = environment.texture;
+    pmrem.dispose();
+  }
+  restore();
 
   const shadow = sun.shadow;
   shadow.camera.left = shadow.camera.bottom = -6.2;
@@ -42,6 +46,8 @@ export function createLights(scene: T.Scene, renderer: T.WebGLRenderer) {
 
   return {
     direction,
+    restore,
+    dispose() { environment?.dispose(); sky.dispose(); shadow.dispose(); },
     configure(tier: Tier) {
       const size = QUALITY[tier].shadows;
       renderer.shadowMap.enabled = sun.castShadow = size > 0;

@@ -57,22 +57,28 @@ const grain = (x: number, y: number) => {
   return Math.sin(x * .62 + drift) * .52 + Math.sin(x * 1.41 + drift * 2) * .30 + Math.sin(x * 3.2 + y * .028) * .12;
 };
 
+export function alongRail(geometry: T.BufferGeometry) {
+  const uv = geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i) * .68, uv.getX(i) * .65);
+  return geometry;
+}
+
 export function woodMaterial() {
   const grainMap = (kind: 'color' | 'normal' | 'roughness') => texture(128, 128, (ctx) => {
     const image = ctx.createImageData(128, 128);
     for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) {
       const n = grain(x, y), i = (y * 128 + x) * 4;
       if (kind === 'normal') {
-        image.data[i] = 128 + (n - grain(x + 1, y)) * 26;
-        image.data[i + 1] = 128 + (grain(x, y + 1) - n) * 36;
+        image.data[i] = 128 + (n - grain(x + 1, y)) * 14;
+        image.data[i + 1] = 128 + (grain(x, y + 1) - n) * 21;
         image.data[i + 2] = 248;
       } else if (kind === 'roughness') {
-        image.data[i] = image.data[i + 1] = image.data[i + 2] = 170 + n * 35;
+        image.data[i] = image.data[i + 1] = image.data[i + 2] = 172 + n * 21;
       } else {
-        const band = Math.sin(x * .07 + Math.sin(y * .02)) * 12;
-        image.data[i] = 165 + n * 25 + band;
-        image.data[i + 1] = 91 + n * 22 + band;
-        image.data[i + 2] = 53 + n * 16 + band * .5;
+        const band = Math.sin(x * .07 + Math.sin(y * .02)) * 7;
+        image.data[i] = 150 + n * 14 + band;
+        image.data[i + 1] = 79 + n * 12 + band;
+        image.data[i + 2] = 46 + n * 8 + band * .5;
       }
       image.data[i + 3] = 255;
     }

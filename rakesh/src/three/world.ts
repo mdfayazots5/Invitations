@@ -8,6 +8,7 @@ import {stations, lastStation, eyePath, lookPath} from './stations';
 import {QUALITY, tierFromProbe, requestedTier} from './quality';
 import {SETTINGS} from '../settings';
 import {createParticles} from './particles';
+import {createPost} from './post';
 
 export type GardenWorld = Awaited<ReturnType<typeof createWorld>>;
 
@@ -18,7 +19,9 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.03;
+  renderer.info.autoReset = false;
   renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[tier].dpr));
+  const post = createPost(renderer);
 
   const scene = new T.Scene();
   const fog = new T.FogExp2(stations[0].mist, .051);
@@ -47,7 +50,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     map: shadowTexture, transparent: true, depthWrite: false, toneMapped: false,
   }));
   contact.rotation.x = -Math.PI / 2;
-  contact.position.set(0, .317, CRADLE_Z);
+  contact.position.set(0, .362, CRADLE_Z);
   scene.add(contact);
 
   scene.traverse((object) => {
@@ -84,6 +87,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     height = canvas.clientHeight;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
+    post.size(QUALITY[tier].post, width, height);
     camera.aspect = width / height;
     camera.fov = 59;
   }
@@ -129,7 +133,8 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion);
     particles(now / 1000, eye, motion, QUALITY[tier].particles, position, renderer.getPixelRatio());
     cradle.update(now / 1000, motion);
-    renderer.render(scene, camera);
+    renderer.info.reset();
+    post.render(scene, camera);
 
     if (firstPaint) {
       firstPaint = false;
@@ -137,7 +142,8 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     }
 
     if (!sampleStart) sampleStart = timestamp;
-    if (++renderedFrames && timestamp - sampleStart > 1000) {
+    renderedFrames++;
+    if (timestamp - sampleStart > 1000) {
       averageFps = Math.round(renderedFrames * 1000 / (timestamp - sampleStart));
       sampleStart = timestamp;
       renderedFrames = 0;
@@ -186,7 +192,29 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   canvas.addEventListener('webglcontextrestored', () => {
     contextLost = false;
     firstPaint = true;
+    lighting.restore();
     restart();
+  });
+  window.addEventListener('pagehide', (event) => {
+    if (event.persisted) return;
+    contextLost = true;
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    document.removeEventListener('visibilitychange', restart);
+    reduced.removeEventListener('change', restart);
+    const resources = new Set<T.BufferGeometry | T.Material | T.Texture>();
+    scene.traverse((object) => {
+      if (!(object instanceof T.Mesh || object instanceof T.Points)) return;
+      resources.add(object.geometry);
+      for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
+        resources.add(material);
+        for (const value of Object.values(material)) if (value instanceof T.Texture) resources.add(value);
+      }
+    });
+    resources.forEach((resource) => resource.dispose());
+    lighting.dispose();
+    post.dispose();
+    renderer.dispose();
   });
 
   return {

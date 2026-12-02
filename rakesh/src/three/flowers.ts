@@ -50,6 +50,7 @@ export function blossomGeometry(petals = 12, flute = .18) {
     petal.computeVertexNormals();
     components.push(petal);
   }
+  components.push(new T.SphereGeometry(.10, 6, 3).scale(1, .92, .60).translate(0, 0, .062));
   const geometry = mergeGeometries(components)!;
   components.forEach((petal) => petal.dispose());
   return geometry;

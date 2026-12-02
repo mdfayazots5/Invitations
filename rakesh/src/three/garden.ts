@@ -99,7 +99,7 @@ export function createGarden(scene: T.Scene) {
     mesh(mandap, panel(.72,.09,.64), ochre, x, 3.464, z, true);
   }
   for (const z of [-17.75, -22.45]) {
-    mesh(mandap, panel(5.05,.24,.49), sandstone, 0, 3.62, z, true);
+    mesh(mandap, panel(5.05,z > -20 ? .095 : .24,.36), sandstone, 0, 3.67, z, true);
     mesh(mandap, panel(5.24,.085,.58), trim, 0, 3.8, z, true);
   }
   for (const x of [-2.34,2.34]) {
@@ -144,7 +144,7 @@ export function createGarden(scene: T.Scene) {
   const toranLeaves: Plant[] = [], toranFlowers: Plant[]=[];
   for(let i=0;i<27;i++){
     const p=toranCurve.getPoint(i/26);
-    toranLeaves.push({position:p,size:.43+(i%4)*.06,color:gardenColors[i%4],rotation:rot(.22*Math.cos(i),.15*Math.sin(i),Math.PI+(i%2 ? .28 : -.24))});
+    toranLeaves.push({position:p,size:.37+(i%4)*.047,color:gardenColors[i%4],rotation:rot(.22*Math.cos(i),.15*Math.sin(i),Math.PI+(i%2 ? .28 : -.24))});
     if(i%3===0) toranFlowers.push(bloom(p.clone().add(V(0,.014,.075)),.175,i));
   }
   toran.add(plantBatch(leafGeometry(.40,1,.17),leaves,toranLeaves),plantBatch(blossomGeometry(10),flowerMaterial,toranFlowers));
@@ -173,7 +173,7 @@ export function createGarden(scene: T.Scene) {
       ctx.restore();
     }
   });
-  mesh(architecture,new T.PlaneGeometry(3.13,3.13).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:kolam,alphaTest:.2,depthWrite:false}),0,.049,-14.82);
+  mesh(architecture,new T.PlaneGeometry(3.13,3.13).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:kolam,alphaTest:.2,depthWrite:false}),0,.081,-14.82);
 
   const wind={value:0};
   leaves.onBeforeCompile=(shader)=>{

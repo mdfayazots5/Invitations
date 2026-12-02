@@ -181,6 +181,12 @@ h1, h2, p { margin: 0; }
   padding: max(55px, calc(env(safe-area-inset-top) + 42px)) 25px max(28px, env(safe-area-inset-bottom));
 }
 .chapter { scroll-snap-align: start; scroll-snap-stop: always; }
+body:not(.world-ready) .chapter {
+  background: radial-gradient(ellipse at 48% 30%, #fff9e9, var(--fallback-sky, #f7e2bd));
+}
+.chapter.family { --fallback-sky: #ece5bf; }
+.chapter.event { --fallback-sky: #f4dac0; }
+.chapter.closing { --fallback-sky: #f3ceb5; }
 .chapter-copy, .cover-copy { width: 100%; max-width: 370px; min-width: 0; text-align: center; }
 .cover {
   position: absolute;

@@ -1,6 +1,6 @@
 ﻿import * as T from 'three';
 import {SHOW_BABY_FACE} from '../invite.config';
-import {batchMeshes, bevelledPanel, brassMaterial, texture, woodMaterial} from './materials';
+import {alongRail, batchMeshes, bevelledPanel, brassMaterial, texture, woodMaterial} from './materials';
 import {blossomGeometry, leafGeometry, leafMaterial, plantBatch, type Plant} from './flowers';
 
 const vec = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
@@ -50,7 +50,7 @@ export function createCradle() {
   rockerShape.bezierCurveTo(1.69, .28, 1.65, .35, 1.56, .33);
   rockerShape.bezierCurveTo(.90, .13, -.87, .13, -1.57, .34);
   rockerShape.bezierCurveTo(-1.65, .35, -1.69, .29, -1.66, .23);
-  const rocker = new T.ExtrudeGeometry(rockerShape, {depth: .13, bevelSize: .034, bevelThickness: .03, bevelSegments: 2, curveSegments: 14}).translate(0, 0, -.065);
+  const rocker = alongRail(new T.ExtrudeGeometry(rockerShape, {depth: .13, bevelSize: .034, bevelThickness: .03, bevelSegments: 2, curveSegments: 14}).translate(0, 0, -.065));
 
   for (const z of [-.53, .53]) {
     add(rocker, teak, 0, 0, z);
@@ -60,8 +60,8 @@ export function createCradle() {
     }
     const low = z > 0;
     const railY = low ? 1.00 : 1.19;
-    add(bevelledPanel(2.69, .14, .105, .024), teak, 0, .56, z);
-    add(bevelledPanel(2.69, .061, .093, .025), teak, 0, railY, z);
+    add(alongRail(bevelledPanel(2.69, .14, .105, .024)), teak, 0, .56, z);
+    add(alongRail(bevelledPanel(2.69, .061, .093, .025)), teak, 0, railY, z);
     add(bevelledPanel(2.58, .012, .031, .006), brass, 0, .602, z + Math.sign(z) * .057);
     for (let i = -4; i <= 4; i++) {
       add(spindle, teak, i * .265, .605, z).scale.y = (railY - .60) / .54;
@@ -118,7 +118,7 @@ export function createCradle() {
     for (let i = 0; i < count; i++) {
       const position = path.getPoint(i / (count - 1));
       position.z += Math.cos(i * 2.1) * .053;
-      blooms.push({position, size: .105 + (i % 4) * .023, color: colors[(i * 3 + count) % colors.length]});
+      blooms.push({position, size: .133 + (i % 4) * .025, color: colors[(i * 3 + count) % colors.length]});
       if (i % 2 === 0) sprigs.push({
         position: position.clone().add(vec(.016, .007, -.038)), size: .145,
         color: new T.Color(0xb5ac67), rotation: new T.Euler(.31, i % 3 * .42, i * 1.67),

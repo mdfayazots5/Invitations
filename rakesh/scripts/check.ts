@@ -4,6 +4,7 @@ import {chromium, type Page} from 'playwright';
 import {preview} from 'vite';
 import {C} from '../src/invite.config.ts';
 import {SETTINGS} from '../src/settings.ts';
+import {contrastOf, renderedPixels} from './pixels.ts';
 
 const registry = JSON.parse(await readFile(new URL('../../invites.json', import.meta.url), 'utf8'));
 assert.ok(registry.invites.some((invite: {folder: string; branch: string}) => invite.folder === 'rakesh' && invite.branch === 'Rakesh'));
@@ -54,9 +55,23 @@ async function screenshot(page: Page, name: string) {
   await page.screenshot({path: `qa/${name}.png`});
 }
 
+const contrast: Record<string, {body: number; large: number}> = {};
+async function checkContrast(page: Page, name: string, selector: string) {
+  const result = await contrastOf(page, selector);
+  contrast[name] = {body: result.body, large: result.large};
+  assert.deepEqual(result.violations, [], `${name} contrast`);
+}
+
 try {
   for (const viewport of phones) {
     const page = await browser.newPage({viewport, hasTouch: true, isMobile: true, reducedMotion: 'reduce'});
+    if (viewport.width === 390 && track.enabled) await page.addInitScript(() => {
+      const ramp = AudioParam.prototype.exponentialRampToValueAtTime;
+      AudioParam.prototype.exponentialRampToValueAtTime = function (value, time) {
+        document.documentElement.dataset.audioRamp = String(time);
+        return ramp.call(this, value, time);
+      };
+    });
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(`${url}?nowebgl`);
@@ -66,6 +81,17 @@ try {
     await atChapter(page, 'welcome');
     for (const {id} of SETTINGS.pages) assert.equal(await page.locator(`section#${id}`).count(), 1);
     if (viewport.width === 390 && track.enabled) {
+      await page.getByRole('button', {name: C.ui.musicPause}).waitFor();
+      assert.ok(Number(await page.locator('html').getAttribute('data-audio-ramp')) >= track.fadeInSec);
+      await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await page.getByRole('button', {name: C.ui.musicPlay}).waitFor();
+      await page.evaluate(() => {
+        Reflect.deleteProperty(document, 'hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
       await page.getByRole('button', {name: C.ui.musicPause}).waitFor();
       await page.getByRole('button', {name: C.ui.musicPause}).click();
       await page.getByRole('button', {name: C.ui.musicPlay}).waitFor();
@@ -141,9 +167,14 @@ try {
   await mobile.waitForSelector('body.world-ready #world');
   await checkLayout(mobile, '.cover');
   await screenshot(mobile, '390-cover-3d');
+  await checkContrast(mobile, 'cover', '.cover');
   await mobile.getByRole('button', {name: 'Tap to open'}).tap();
   await atChapter(mobile, 'welcome');
   await screenshot(mobile, '390-3d');
+  await checkContrast(mobile, 'welcome', '#welcome');
+  const png = await readFile('qa/390-3d.png');
+  const samples = await renderedPixels(mobile, png, [{x: 90, y: 414}, {x: 196, y: 522}, {x: 81, y: 631}, {x: 255, y: 738}]);
+  assert.ok(new Set(samples.map((value) => value.join(','))).size >= 3, 'WebGL was not visibly painted');
   const touch = await mobile.context().newCDPSession(mobile);
   await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 62, y: 756}]});
   for (let y = 696; y >= 96; y -= 60) {
@@ -152,12 +183,16 @@ try {
   await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
   await atChapter(mobile, 'family');
   await screenshot(mobile, '390-family-3d');
+  await checkContrast(mobile, 'family', '#family');
   await mobile.locator('.chapter-nav').getByRole('link', {name: 'Event details'}).tap();
   await atChapter(mobile, 'event');
   await screenshot(mobile, '390-event-3d');
+  await checkContrast(mobile, 'event', '#event');
   await mobile.locator('.chapter-nav').getByRole('link', {name: 'Closing message'}).tap();
   await atChapter(mobile, 'closing');
   await screenshot(mobile, '390-closing-3d');
+  await checkContrast(mobile, 'closing', '#closing');
+  console.log('Screenshot contrast', Object.entries(contrast).map(([name, value]) => `${name} ${value.body.toFixed(2)}/${value.large.toFixed(2)}`).join(', '));
   console.log('Passed mobile swipe snapping, section dots, and reduced-motion 3D');
   await mobile.close();
 
