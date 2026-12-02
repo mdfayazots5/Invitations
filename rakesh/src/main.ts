@@ -73,7 +73,8 @@ app.innerHTML = `
       <div class="chapter-copy">
         ${flourish}
         <h2 class="script" id="memories-title">Blessings from our family</h2>
-        <video class="family-video" src="${import.meta.env.BASE_URL}family-video.mp4" controls playsinline preload="metadata" aria-label="A video blessing from our family"></video>
+        <video class="family-video" src="${import.meta.env.BASE_URL}welcome-video.mp4" controls playsinline preload="metadata" aria-label="A welcome from the grandparents"></video>
+        <video class="family-video family-video-second" src="${import.meta.env.BASE_URL}family-video.mp4" controls playsinline preload="metadata" aria-label="A video blessing from our family"></video>
         <div class="chapter-action"><button class="button liquid" type="button" data-replay>View again</button></div>
       </div>
       ${artBay()}

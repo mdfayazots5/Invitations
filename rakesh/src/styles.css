@@ -262,6 +262,7 @@ body:not(.world-ready) .chapter {
 .world-ready .closing .chapter-copy, .world-ready .memories .chapter-copy { color:#fff0e1; text-shadow:0 2px 10px #1c172c; }
 .chapter.memories { --fallback-sky: #f3ceb5; }
 .family-video { display: block; width: min(86vw, 340px); aspect-ratio: 16 / 9; height: auto; margin: .7rem auto 0; border-radius: 14px; background: #2a1f1a; box-shadow: 0 8px 24px #3a20104d; }
+.family-video-second { margin-top: .5rem; }
 .world-ready :is(.closing, .memories) :is(.script, .flourish, .eyebrow) { color:#ffe1b0; }
 .world-ready .liquid { text-shadow: none; }
 
