@@ -17,7 +17,7 @@ export type InviteSettings = {
 
 // Admin shares scratchDelayMs and replayHeroHoldMs across invitations. Rakesh uses neither.
 export const SETTINGS: InviteSettings = S;
-export const OPENING = {cameraDelay: 645, revealDelay: 970, duration: 1775} as const;
+export const OPENING = {cameraDelay: 800, revealDelay: 970, duration: 2400} as const;
 
 /** Milliseconds a page is held during auto-advance. */
 export const holdOf = (id: string) => SETTINGS.pages.find((p) => p.id === id)?.holdMs ?? SETTINGS.defaultHoldMs;

@@ -6,13 +6,12 @@ const ease = (t: number) => (t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
 type Elements = {
-  chapters: HTMLElement; cover: HTMLElement; coverCopy: HTMLElement;
-  pages: HTMLElement[]; copies: HTMLElement[]; setActive: (index: number) => void;
+  chapters: HTMLElement; cover: HTMLElement; pages: HTMLElement[]; setActive: (index: number) => void;
 };
 
 export type VideoCapture = {duration: number; frame: (ms: number) => void};
 
-export function createVideo({chapters, cover, coverCopy, pages, copies, setActive}: Elements, world?: GardenWorld): VideoCapture {
+export function createVideo({chapters, cover, pages, setActive}: Elements, world?: GardenWorld): VideoCapture {
   const starts = [COVER_HOLD_MS + OPENING.duration];
   const holds = pages.map((page, index) => holdOf(page.id) + (index === 0 ? SETTINGS.startDelayMs : 0));
   for (let i = 1; i < pages.length; i++) starts.push(starts[i - 1] + holds[i - 1] + glideTo(pages[i].id));
@@ -24,13 +23,6 @@ export function createVideo({chapters, cover, coverCopy, pages, copies, setActiv
   chapters.inert = false;
   chapters.classList.add('gliding');
 
-  function pauseAt(copy: HTMLElement, elapsed: number) {
-    for (const animation of copy.getAnimations({subtree: true})) {
-      animation.pause();
-      animation.currentTime = Math.max(0, elapsed);
-    }
-  }
-
   function frame(ms: number) {
     time = Math.max(0, Math.min(duration, ms));
     const sinceOpen = time - COVER_HOLD_MS;
@@ -41,7 +33,6 @@ export function createVideo({chapters, cover, coverCopy, pages, copies, setActiv
     const coverGone = sinceOpen >= OPENING.duration;
     cover.classList.toggle('dismissed', coverGone);
     cover.style.opacity = String(1 - ease(clamp(sinceOpen / OPENING.duration)));
-    pauseAt(coverCopy, time);
 
     const passed = starts.reduce((last, start, index) => time >= start ? index : last, -1);
     const index = Math.max(0, passed);
@@ -52,8 +43,6 @@ export function createVideo({chapters, cover, coverCopy, pages, copies, setActiv
       active = shown;
       setActive(shown);
     }
-    const revealStart = shown === 0 ? COVER_HOLD_MS + OPENING.revealDelay : starts[shown];
-    pauseAt(copies[shown], time - revealStart);
     const from = pages[index].offsetTop;
     const to = pages[Math.min(pages.length - 1, index + 1)].offsetTop;
     chapters.scrollTo({top: from + (to - from) * eased, behavior: 'instant'});

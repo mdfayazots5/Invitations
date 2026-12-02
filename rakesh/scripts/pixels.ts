@@ -17,15 +17,28 @@ const luminance = (rgb: number[]) => rgb.reduce((sum, v, i) => {
 }, 0);
 
 export async function contrastOf(page: Page, selector: string) {
-  const points = await page.locator(`${selector} .reveal-word`).evaluateAll((words) => words.flatMap((word) => {
-    const {x, y, width, height} = word.getBoundingClientRect();
-    const style = getComputedStyle(word);
-    const size = Number.parseFloat(style.fontSize);
-    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-    const rgb = style.color.match(/\d+/g)!.slice(0, 3).map(Number);
-    return [.30, .54, .73].map((fraction) => ({x: x + width * fraction, y: y + height * .55, rgb, large, text: word.textContent ?? ''}));
-  }));
-  const hidden = await page.addStyleTag({content: `${selector} .reveal-word {visibility: hidden !important}`});
+  // Sample the text lines of the page copy (text is no longer split into animated words).
+  const copy = `${selector} :is(.chapter-copy, .cover-copy)`;
+  const points = await page.locator(copy).evaluate((root) => {
+    const samples: {x: number; y: number; rgb: number[]; large: boolean; text: string}[] = [];
+    const leaves = Array.from(root.querySelectorAll<HTMLElement>('h1, h2, p, time, strong, span'))
+      .filter((element) => !element.closest('[aria-hidden="true"]') && element.childElementCount === 0 && (element.textContent ?? '').trim());
+    for (const element of leaves) {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const style = getComputedStyle(element);
+      const size = Number.parseFloat(style.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+      const rgb = style.color.match(/\d+/g)!.slice(0, 3).map(Number);
+      const text = (element.textContent ?? '').trim().slice(0, 30);
+      for (const {x, y, width, height} of Array.from(range.getClientRects())) {
+        if (width < 2 || height < 2) continue;
+        for (const fraction of [.3, .54, .73]) samples.push({x: x + width * fraction, y: y + height * .55, rgb, large, text});
+      }
+    }
+    return samples;
+  });
+  const hidden = await page.addStyleTag({content: `${copy} {visibility: hidden !important}`});
   let png: Buffer;
   try {
     // Give Chromium's compositor a frame with the text hidden before reading the background pixels.

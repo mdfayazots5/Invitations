@@ -91,11 +91,14 @@ export function createCradle() {
   cushion(.61, .855, -.07, .44, .12, .29, .009).rotation.y = -.27;
   const swaddle = cushion(-.24, .955, .035, .79, .225, .31, .016);
   swaddle.rotation.set(.13, -.15, .09);
+  // Everything that is the baby, so the banyan scene can show the cradle without him.
+  const babyParts: T.Object3D[] = [swaddle];
   if (SHOW_BABY_FACE) {
     const head = new T.Group();
     head.position.set(.61, 1.145, .145);
     head.rotation.set(-.38, -.12, -.45);
     group.add(head);
+    babyParts.push(head);
     const skin = new T.MeshStandardMaterial({color: 0xc58a65, roughness: .79});
     const hair = new T.MeshStandardMaterial({color: 0x33221a, roughness: .9});
     const eyelid = new T.MeshStandardMaterial({color: 0x573327, roughness: .85});
@@ -185,6 +188,9 @@ export function createCradle() {
       swaddle.rotation.x = .13 + rocking * .16;
       garland.rotation.x = motion ? Math.sin(time * Math.PI * 1.10 - .36) * .014 : 0;
       quill.rotation.z = -.27 + rocking * .21;
+    },
+    setBabyVisible(visible: boolean) {
+      for (const part of babyParts) part.visible = visible;
     },
     triangles() {
       let triangles = 0;

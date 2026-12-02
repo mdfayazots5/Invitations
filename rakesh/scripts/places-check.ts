@@ -26,9 +26,9 @@ export async function checkPlaces(browser: Browser, url: string) {
   try {
     await scene.goto(`${url}?q=mid&test#welcome`);
     await scene.waitForFunction(()=>'__world' in window && document.body.classList.contains('world-ready'));
-    const controls=await scene.locator('.invite-nav a,.chapter-nav,.music:not([hidden])').evaluateAll((nodes)=>nodes.map((node)=>node.getBoundingClientRect().bottom));
+    const controls=await scene.locator('.music:not([hidden])').evaluateAll((nodes)=>nodes.map((node)=>node.getBoundingClientRect().bottom));
     assert.ok(controls.every((bottom)=>bottom<viewport.height*.45),'Controls entered the scenery area');
-    await scene.addStyleTag({content:'.chapters,.cover,.music,.invite-nav,.chapter-nav,#__autotest-btn,#app::before {visibility:hidden!important}'});
+    await scene.addStyleTag({content:'.chapters,.cover,.music,#__autotest-btn,#app::before {visibility:hidden!important}'});
     await scene.evaluate(() => {
       const world=(window as unknown as {__world:GardenWorld}).__world;
       world.setClock(()=>17500,true);

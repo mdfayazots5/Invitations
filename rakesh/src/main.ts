@@ -2,7 +2,6 @@ import './styles.css';
 import {C, TEST_MODE} from './invite.config';
 import {glideTo, holdOf, OPENING, SETTINGS} from './settings';
 import type {GardenWorld} from './three/world';
-import {prepareReveal} from './reveal';
 import {createMusic} from './music';
 import type {VideoCapture} from './capture';
 
@@ -19,33 +18,25 @@ document.body.classList.toggle('og', poster);
 const flourish = `<span class="flourish" aria-hidden="true">❦</span>`;
 const artBay = () => `<div class="art-bay" aria-hidden="true"><div class="art-halo"></div><img class="cradle-art" src="${art}cradle.webp" alt="" width="900" height="650"></div>`;
 const date = `<time datetime="${event.iso}"><span>${event.day}</span><strong>${event.date}</strong><span>${event.time}</span></time>`;
-const next = (target: string, label: string) => `<a class="button liquid" href="#${target}">${label}</a>`;
-
 app.innerHTML = `
   <canvas id="world" aria-hidden="true"></canvas>
-  <header class="invite-nav" aria-label="Invitation navigation" inert>
-    <a href="#event" class="details-link liquid">Event details</a>
-  </header>
   <main class="chapters" aria-label="Naming ceremony invitation" tabindex="-1" data-autotest-scroller inert>
     <section class="chapter welcome" id="welcome" aria-labelledby="welcome-title">
       <div class="chapter-copy">
         ${flourish}
         <h1 id="welcome-title" class="script">${C.occasion}</h1>
         <p class="eyebrow">${C.child}</p>
-        <div class="chapter-action">${next('family', 'Read the invitation')}</div>
       </div>
       ${artBay()}
     </section>
     <section class="chapter family" id="family" aria-labelledby="family-title">
       <div class="chapter-copy">
-        <p class="eyebrow">With the blessings of</p>
-        <p class="blessing">${C.blessing}</p>
         ${flourish}
-        <h2 id="family-title">${C.hosts}</h2>
+        <h2 id="family-title">${C.blessing}</h2>
         <p class="invite-line">${C.invitation}</p>
         <p class="script family-occasion">${C.occasion}</p>
         <p class="eyebrow">${C.child}</p>
-        <div class="chapter-action">${next('event', 'See event details')}</div>
+        <video class="family-video grandparents" src="${import.meta.env.BASE_URL}welcome-video.mp4" muted playsinline preload="auto" aria-label="A welcome from the grandparents"></video>
       </div>
       ${artBay()}
     </section>
@@ -55,7 +46,6 @@ app.innerHTML = `
         <h2 class="script" id="event-title">Join us</h2>
         ${date}
         <p class="venue"><strong>${event.village}</strong><span>${event.address}</span></p>
-        <div class="chapter-action">${next('closing', 'Closing message')}</div>
       </div>
       ${artBay()}
     </section>
@@ -65,39 +55,21 @@ app.innerHTML = `
         <h2 class="script" id="closing-title">With love</h2>
         <p class="closing-line">${C.closing}</p>
         <p class="eyebrow">${C.hosts}</p>
-        <div class="chapter-action">${next('memories', 'Blessings from our family')}</div>
-      </div>
-      ${artBay()}
-    </section>
-    <section class="chapter memories" id="memories" aria-labelledby="memories-title" tabindex="-1">
-      <div class="chapter-copy">
-        ${flourish}
-        <h2 class="script" id="memories-title">Blessings from our family</h2>
-        <video class="family-video" src="${import.meta.env.BASE_URL}welcome-video.mp4" controls playsinline preload="metadata" aria-label="A welcome from the grandparents"></video>
-        <video class="family-video family-video-second" src="${import.meta.env.BASE_URL}family-video.mp4" controls playsinline preload="metadata" aria-label="A video blessing from our family"></video>
-        <div class="chapter-action"><button class="button liquid" type="button" data-replay>View again</button></div>
+        <video class="family-video parents" src="${import.meta.env.BASE_URL}family-video.mp4" muted playsinline preload="auto" aria-label="A video blessing from our family"></video>
       </div>
       ${artBay()}
     </section>
   </main>
-  <nav class="chapter-nav liquid" aria-label="Invitation sections" inert>
-    <a href="#welcome" aria-label="Cradle reveal"></a>
-    <a href="#family" aria-label="Family invitation"></a>
-    <a href="#event" aria-label="Event details"></a>
-    <a href="#closing" aria-label="Closing message"></a>
-    <a href="#memories" aria-label="Family video"></a>
-  </nav>
   <section class="cover" aria-labelledby="cover-title">
     <div class="cover-copy">
       ${flourish}
-      <p class="eyebrow">${C.hosts}</p>
+      <p class="eyebrow">${C.blessing}</p>
       <h1 class="script" id="cover-title">${C.occasion}</h1>
       <p class="cover-child">${C.child}</p>
       <div class="cover-rule" aria-hidden="true"></div>
       <p class="cover-date">${event.date} <span aria-hidden="true">·</span> ${event.time}</p>
       <div class="cover-actions">
         <button class="button liquid" type="button" data-open>Tap to open</button>
-        <a class="details-link liquid" href="#event">Event details</a>
       </div>
     </div>
     ${artBay()}
@@ -106,14 +78,11 @@ app.innerHTML = `
   <img class="flowers flowers-bottom" src="${art}flowers.webp" alt="" aria-hidden="true">
 `;
 
-const nav = app.querySelector<HTMLElement>('.invite-nav')!;
 const cover = app.querySelector<HTMLElement>('.cover')!;
 const chapters = app.querySelector<HTMLElement>('.chapters')!;
 const pages = Array.from(chapters.querySelectorAll<HTMLElement>('.chapter'));
-const chapterCopy = pages.map((page) => page.querySelector<HTMLElement>('.chapter-copy')!);
-const coverCopy = cover.querySelector<HTMLElement>('.cover-copy')!;
-const chapterNav = app.querySelector<HTMLElement>('.chapter-nav')!;
-const chapterLinks = Array.from(chapterNav.querySelectorAll('a'));
+// The one video on each page (the grandparents' welcome on Family, the parents' video on Closing).
+const pageVideos = pages.map((page) => page.querySelector<HTMLVideoElement>('video'));
 const canvas = app.querySelector<HTMLCanvasElement>('#world')!;
 const music = createMusic(app, SETTINGS.music.enabled && !video && !poster);
 let active = 0;
@@ -124,12 +93,11 @@ let opened = false;
 let autoplay = SETTINGS.autoAdvance && !reduced.matches;
 let world: GardenWorld | undefined;
 let curtainUntil = 0;
-let revealAfter = 0;
 let drag: {x: number; y: number; top: number; page: number; time: number; touch: boolean; moved: boolean} | undefined;
 let suppressClickUntil = 0;
 
-[coverCopy, ...chapterCopy].forEach(prepareReveal);
-coverCopy.classList.add('is-shown');
+// Reduced motion: no autoplay, so the guest gets the native controls to press play.
+for (const clip of pageVideos) if (clip) clip.controls = reduced.matches;
 
 function syncSwipeMode() {
   const fillsScreen = pages.every((page) => page.offsetHeight <= chapters.clientHeight + 2);
@@ -174,7 +142,7 @@ function startRelease(scene?: GardenWorld) {
   }
   if (!video) return;
   void import('./capture').then(({createVideo}) => {
-    const capture = createVideo({chapters, cover, coverCopy, pages, copies: chapterCopy, setActive}, scene);
+    const capture = createVideo({chapters, cover, pages, setActive}, scene);
     if (params.has('capture')) {
       Object.assign(window, {__capture: capture satisfies VideoCapture});
       return;
@@ -216,13 +184,24 @@ function followWorld(jump = false) {
   world.follow(next + (top - previousTop) / Math.max(1, span), jump);
 }
 
-function schedule(initial = false) {
+// `extra` is time before the first hold starts (the curtain opening), so the first page keeps its full hold.
+function schedule(initial = false, extra = 0) {
   window.clearTimeout(timer);
   if (autoplay && active < pages.length - 1) {
-    const delay = holdOf(pages[active].id) + (initial ? SETTINGS.startDelayMs : 0);
+    const delay = holdOf(pages[active].id) + (initial ? SETTINGS.startDelayMs + extra : 0);
     timer = window.setTimeout(() => goTo(active + 1, false), delay);
   }
 }
+
+// A backgrounded tab must not skip pages: the timer stops when hidden and restarts when shown,
+// unless the guest has already taken over.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    window.clearTimeout(timer);
+    return;
+  }
+  if (autoplay && opened && !glideFrame) schedule();
+});
 
 function manual() {
   autoplay = false;
@@ -234,13 +213,28 @@ function manual() {
   }
 }
 
+// Only the video on the page you are looking at plays; it starts from the beginning each time you arrive.
+// Phones only allow sound after a tap: the guest has tapped "Tap to open" by then, so sound is tried first.
+function playVideoOn(index: number) {
+  if (video || poster || reduced.matches) return;
+  pageVideos.forEach((clip, page) => {
+    if (!clip) return;
+    if (page !== index) {
+      clip.pause();
+      return;
+    }
+    clip.currentTime = 0;
+    clip.muted = !navigator.userActivation?.hasBeenActive;
+    void clip.play().catch(() => {
+      clip.muted = true;
+      void clip.play().catch(() => undefined);
+    });
+  });
+}
+
 function setActive(index: number) {
   active = index;
-  chapterCopy.forEach((copy, page) => copy.classList.toggle('is-shown', page === index && performance.now() >= revealAfter));
-  chapterLinks.forEach((link, page) => {
-    if (page === index) link.setAttribute('aria-current', 'step');
-    else link.removeAttribute('aria-current');
-  });
+  playVideoOn(index);
 }
 
 function goTo(index: number, focus: boolean, instant = reduced.matches) {
@@ -285,15 +279,12 @@ function open(index: number, withAnimation: boolean) {
   const animate = withAnimation && !reduced.matches;
   opened = true;
   curtainUntil = animate ? performance.now() + OPENING.cameraDelay : 0;
-  revealAfter = animate ? performance.now() + OPENING.revealDelay : 0;
   cover.inert = true;
   chapters.inert = false;
-  nav.inert = false;
-  chapterNav.inert = false;
   music.show();
   world?.open(animate);
   goTo(index, true, true);
-  schedule(true);
+  schedule(true, animate ? OPENING.duration : 0);
   cover.classList.add(animate ? 'opening' : 'dismissed');
   if (animate) {
     const travel = () => {
@@ -302,7 +293,6 @@ function open(index: number, withAnimation: boolean) {
       requestAnimationFrame(travel);
     };
     requestAnimationFrame(travel);
-    window.setTimeout(() => { revealAfter = 0; setActive(active); }, OPENING.revealDelay);
     window.setTimeout(() => {
       curtainUntil = 0;
       cover.classList.add('dismissed');
@@ -319,12 +309,7 @@ openButton.addEventListener('click', () => {
 if (testing) {
   void import('../../shared/autotest').then(({mountTester}) => mountTester({site: 'rakesh', commit: __COMMIT__, enter: () => openButton.click()}));
 }
-app.querySelector('[data-replay]')!.addEventListener('click', () => {
-  autoplay = SETTINGS.autoAdvance && !reduced.matches;
-  history.replaceState(null, '', '#welcome');
-  goTo(0, true);
-});
-
+// Moves to a page by its id (#family, #event, ...). Used by the hash in the address bar.
 function followHash() {
   const index = pages.findIndex((page) => `#${page.id}` === location.hash);
   if (index < 0) return;
@@ -333,35 +318,6 @@ function followHash() {
   else open(index, false);
 }
 
-function followLink(link: HTMLAnchorElement) {
-  if (location.hash !== link.hash) history.pushState(null, '', link.hash);
-  followHash();
-}
-
-let dotTap: {link: HTMLAnchorElement; x: number; y: number} | undefined;
-let lastDotTap: {link: HTMLAnchorElement; time: number} | undefined;
-chapterNav.addEventListener('pointerdown', (e) => {
-  if (e.pointerType !== 'touch' || !e.isPrimary) return;
-  const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a');
-  if (link) dotTap = {link, x: e.clientX, y: e.clientY};
-});
-chapterNav.addEventListener('pointercancel', () => { dotTap = undefined; });
-chapterNav.addEventListener('pointerup', (e) => {
-  if (e.pointerType !== 'touch' || !e.isPrimary) return;
-  const tap = dotTap;
-  dotTap = undefined;
-  if (!tap || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 12) return;
-  lastDotTap = {link: tap.link, time: performance.now()};
-  followLink(tap.link);
-});
-
-app.addEventListener('click', (e) => {
-  const link = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#"]');
-  if (!link || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-  e.preventDefault();
-  if (e.detail > 0 && lastDotTap?.link === link && performance.now() - lastDotTap.time < 400) return;
-  followLink(link);
-});
 if (!video && !poster) {
   window.addEventListener('hashchange', followHash);
   followHash();

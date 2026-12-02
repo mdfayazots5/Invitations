@@ -13,7 +13,7 @@ for (const key of ['scratchDelayMs', 'startDelayMs', 'glideMs', 'defaultHoldMs',
   assert.ok(Number.isFinite(SETTINGS[key]) && SETTINGS[key] >= 0, key);
 }
 assert.equal(typeof SETTINGS.autoAdvance, 'boolean');
-assert.deepEqual(SETTINGS.pages.map(({id}) => id), ['welcome', 'family', 'event', 'closing', 'memories']);
+assert.deepEqual(SETTINGS.pages.map(({id}) => id), ['welcome', 'family', 'event', 'closing']);
 assert.ok(SETTINGS.pages.every(({label, holdMs}) => label && Number.isFinite(holdMs) && holdMs >= 0));
 const track = SETTINGS.music;
 assert.equal(typeof track.enabled, 'boolean');
@@ -32,10 +32,14 @@ async function atChapter(page: Page, id: string) {
   await page.waitForFunction((chapter) => {
     const scroller = document.querySelector<HTMLElement>('.chapters')!;
     const target = document.getElementById(chapter)!;
-    return Math.abs(scroller.scrollTop - target.offsetTop) <= 2 &&
-      !scroller.classList.contains('gliding') &&
-      document.querySelector('.chapter-nav [aria-current]')?.getAttribute('href') === '#' + chapter;
+    return Math.abs(scroller.scrollTop - target.offsetTop) <= 2 && !scroller.classList.contains('gliding');
   }, id);
+}
+
+// The invitation has no buttons between pages any more; a page is opened by its address (#family, #event, ...).
+async function goToChapter(page: Page, id: string) {
+  await page.evaluate((chapter) => { location.hash = '#' + chapter; }, id);
+  await atChapter(page, id);
 }
 
 async function checkLayout(page: Page, selector: string) {
@@ -98,20 +102,16 @@ try {
       await page.getByRole('button', {name: C.ui.musicPause}).click();
       await page.getByRole('button', {name: C.ui.musicPlay}).waitFor();
     }
-    await page.getByRole('link', {name: 'Read the invitation'}).tap();
-    await atChapter(page, 'family');
-    assert.equal(await page.locator('#family-title').textContent(), C.hosts);
-    assert.equal(await page.locator('#family .blessing').textContent(), C.blessing);
+    await goToChapter(page, 'family');
+    assert.equal(await page.locator('#family-title').textContent(), C.blessing);
     await checkLayout(page, '#family');
-    await page.locator('.invite-nav').getByRole('link', {name: 'Event details'}).tap();
-    await atChapter(page, 'event');
+    await goToChapter(page, 'event');
     assert.equal(await page.locator('#event time').getAttribute('datetime'), C.event.iso);
     assert.equal(await page.locator('.venue strong').textContent(), C.event.village);
     await checkLayout(page, '#event');
-    await page.locator('#event').getByRole('link', {name: 'Closing message'}).tap();
-    await atChapter(page, 'closing');
-    await page.getByRole('button', {name: 'View again'}).tap();
-    await atChapter(page, 'welcome');
+    await goToChapter(page, 'closing');
+    assert.equal(await page.locator('#closing video.family-video').count(), 1);
+    assert.equal(await page.locator('#family video.family-video').count(), 1);
     assert.equal(await page.locator('canvas').count(), 0);
     assert.deepEqual(errors, []);
     console.log(`Passed ${viewport.width}px layout, reduced motion, navigation, and illustrated fallback`);
@@ -122,26 +122,6 @@ try {
   await tester.goto(`${url}?nowebgl&test`);
   await tester.locator('#__autotest-btn').waitFor();
   await tester.close();
-
-  const rhythm = await browser.newPage({viewport: phones[1], hasTouch: true, isMobile: true});
-  await rhythm.goto(`${url}?nowebgl#family`);
-  await atChapter(rhythm, 'family');
-  const sequence = await rhythm.locator('#family .reveal-word').evaluateAll((words) => {
-    const frames = words.map((word) => word.getAnimations()[0]);
-    const timings = frames.map((animation) => animation.effect!.getTiming());
-    const delays = timings.map(({delay}) => delay ?? 0);
-    frames.forEach((animation) => {
-      animation.pause();
-      animation.currentTime = delays[0] + Number(timings[0].duration);
-    });
-    return {delays, first: getComputedStyle(words[0]).opacity, last: getComputedStyle(words.at(-1)!).opacity};
-  });
-  assert.ok(sequence.delays.every((delay, i) => i === 0 || delay > sequence.delays[i - 1]));
-  assert.ok(sequence.delays.at(-1)! - sequence.delays[0] > 3000);
-  assert.equal(sequence.first, '1');
-  assert.equal(sequence.last, '0');
-  console.log('Passed progressive word reveal across the family invitation');
-  await rhythm.close();
 
   const motion = await browser.newPage({viewport: phones[1], hasTouch: true, isMobile: true});
   const errors: string[] = [];
@@ -158,8 +138,7 @@ try {
   await atChapter(motion, 'family');
   assert.equal(await motion.locator('canvas').count(), 1);
   assert.equal(await canvas.evaluate((element) => element === document.querySelector('#world') && element.parentElement?.id === 'app'), true);
-  await motion.locator('.invite-nav').getByRole('link', {name: 'Event details'}).tap();
-  await atChapter(motion, 'event');
+  await goToChapter(motion, 'event');
   assert.deepEqual(errors, []);
   console.log('Passed phone WebGL opening, continuous full-screen canvas, auto-advance, and manual takeover');
   await motion.close();
@@ -186,12 +165,12 @@ try {
   await atChapter(mobile, 'family');
   await screenshot(mobile, '390-family-3d');
   await checkContrast(mobile, 'family', '#family');
-  await mobile.locator('.chapter-nav').getByRole('link', {name: 'Event details'}).tap();
-  await atChapter(mobile, 'event');
+  await goToChapter(mobile, 'event');
+  // Let the camera and the sky settle before sampling the background under the text.
+  await mobile.waitForTimeout(900);
   await screenshot(mobile, '390-event-3d');
   await checkContrast(mobile, 'event', '#event');
-  await mobile.locator('.chapter-nav').getByRole('link', {name: 'Closing message'}).tap();
-  await atChapter(mobile, 'closing');
+  await goToChapter(mobile, 'closing');
   await screenshot(mobile, '390-closing-3d');
   await checkContrast(mobile, 'closing', '#closing');
   console.log('Screenshot contrast', Object.entries(contrast).map(([name, value]) => `${name} ${value.body.toFixed(2)}/${value.large.toFixed(2)}`).join(', '));

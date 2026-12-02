@@ -2,8 +2,8 @@ export const TEST_MODE = true;
 export const SHOW_BABY_FACE = true;
 
 export const C = {
-  title: 'Naming Ceremony | Sunitha & Srihari',
-  description: 'Sunitha & Srihari invite you to the naming ceremony of their little prince on 10 December 2026.',
+  title: 'Naming Ceremony | Smt. Laxmi & Sri Janardhan',
+  description: 'Smt. Laxmi & Sri Janardhan invite you to the naming ceremony of our little prince on 10 December 2026.',
   blessing: 'Smt. Laxmi & Sri Janardhan',
   hosts: 'Sunitha & Srihari',
   occasion: 'Naming Ceremony',

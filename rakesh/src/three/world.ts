@@ -199,6 +199,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     const cradleZ=atPond?BANYAN_CRADLE_Z:EVENT_CRADLE_Z;
     const cradleVisible=position>=2.34 && (position<=3.42 || position>=3.60);
     cradle.group.visible=contact.visible=cradleVisible;
+    cradle.setBabyVisible(!atPond);
     cradle.group.position.set(0,atPond?.284:.385,cradleZ);
     contact.position.set(0,atPond?.267:.362,cradleZ);
     duskLamp.position.z=cradleZ+2.2;

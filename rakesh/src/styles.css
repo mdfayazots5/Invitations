@@ -259,11 +259,21 @@ body:not(.world-ready) .chapter {
 .world-ready .chapter { padding-top: max(75px, calc(env(safe-area-inset-top) + 61px)); }
 .world-ready .cover { padding-top: max(80px, calc(env(safe-area-inset-top) + 66px)); }
 .world-ready .chapter-copy, .world-ready .cover-copy { text-shadow: 0 1px 10px #fff8e9, 0 0 18px #fff1d3a0; }
-.world-ready .closing .chapter-copy, .world-ready .memories .chapter-copy { color:#fff0e1; text-shadow:0 2px 10px #1c172c; }
-.chapter.memories { --fallback-sky: #f3ceb5; }
-.family-video { display: block; width: min(86vw, 340px); aspect-ratio: 16 / 9; height: auto; margin: .7rem auto 0; border-radius: 14px; background: #2a1f1a; box-shadow: 0 8px 24px #3a20104d; }
-.family-video-second { margin-top: .5rem; }
-.world-ready :is(.closing, .memories) :is(.script, .flourish, .eyebrow) { color:#ffe1b0; }
+.world-ready .closing .chapter-copy { color:#fff0e1; text-shadow:0 2px 10px #1c172c; }
+/* Big and centred on the page. The clips are 16:9; a 4:3 box crops them with object-fit so faces stay in frame. */
+.family-video {
+  display: block; width: min(94vw, 420px); aspect-ratio: 4 / 3; height: auto; object-fit: cover;
+  margin: .7rem 0 0 50%; transform: translateX(-50%); border-radius: 14px; background: #2a1f1a; box-shadow: 0 8px 24px #3a20104d;
+  /* Guard: in headless screenshots a cream block was left under the video. Untested on a phone. */
+  opacity: .999;
+}
+.family-video.grandparents { margin-top: .6rem; }
+@media (max-height: 700px) {
+  .family-video { width: min(80vw, 320px); }
+}
+/* A heading that the page focuses when it opens (by address) should not show a box around the title. */
+[tabindex='-1']:focus, [tabindex='-1']:focus-visible { outline: none; }
+.world-ready .closing :is(.script, .flourish, .eyebrow) { color:#ffe1b0; }
 .world-ready .liquid { text-shadow: none; }
 
 .video #app, .og #app { max-width: none; }
@@ -273,12 +283,6 @@ body:not(.world-ready) .chapter {
 .og.world-ready .cover { display: none; }
 .og:not(.world-ready) .cover .art-bay { width: 68%; max-width: 740px; max-height: 90svh; }
 
-.reveal-word { display: inline-block; }
-.reveal-copy:not(.is-shown) .reveal-word,
-.reveal-copy:not(.is-shown) .reveal-gesture { opacity: 0; }
-.reveal-copy.is-shown .reveal-word { animation: rise-through-water 760ms cubic-bezier(.22,.7,.32,1) var(--arrive) both; }
-.reveal-copy.is-shown .reveal-gesture { animation: rise-through-water 650ms cubic-bezier(.22,.7,.32,1) var(--arrive) both; }
-.reveal-copy .reveal-gesture:focus-within { animation: none; opacity: 1; }
 @keyframes rise-through-water {
   from { opacity: 0; transform: translateY(9px); filter: blur(5px); }
   to { opacity: 1; transform: translateY(0); filter: blur(0); }
@@ -295,5 +299,4 @@ body:not(.world-ready) .chapter {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
-  .reveal-copy .reveal-word, .reveal-copy .reveal-gesture { opacity: 1 !important; animation: none !important; }
 }
