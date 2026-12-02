@@ -96,12 +96,12 @@ function bird(scene: T.Scene) {
   left.scale.x = -1;
   flight.add(right,left);
   scene.add(flight);
-  return (time: number, enable: boolean) => {
+  return (time: number, enable: boolean, cameraZ: number) => {
     const pass = (time + 8) % 25;
     flight.visible = enable && pass < 5.2;
     if (!flight.visible) return;
     const progress=pass/5.2;
-    flight.position.set(-9+progress*19, 6.5+Math.sin(progress*Math.PI)*.69, -31.5-progress*5.3);
+    flight.position.set(-9+progress*19, 6.5+Math.sin(progress*Math.PI)*.69, cameraZ-24-progress*5.3);
     flight.rotation.set(.13,.57,-.09);
     const flap = Math.sin(time*9.1) * (.33+Math.cos(time*.78)*.12);
     right.rotation.z=flap;
@@ -114,15 +114,16 @@ export function createParticles(scene: T.Scene, cradleZ: number) {
   const petals = swarm(0, scene), dust = swarm(1, scene), glints = swarm(2, scene);
   const fly = bird(scene);
   const relative = new T.Vector3();
-  const shaft = new T.Vector3(-.5, 0, cradleZ + 2.8);
+  const shaft = new T.Vector3(-.5, 0, 0);
   const cradle = new T.Vector3(.32, 0, cradleZ + 1.15);
   return (time: number, camera: T.Vector3, motion: boolean, density: number, progress: number, ratio: number) => {
     relative.set(camera.x*.4,0,camera.z-2.3);
-    const family = T.MathUtils.smoothstep(progress,1.43,2.08);
+    shaft.z=camera.z-6;
+    const family = T.MathUtils.smoothstep(progress,.41,1.14);
     const closing = T.MathUtils.smoothstep(progress,3.28,3.9);
-    petals.place(time,relative,motion ? family*.67*(1-closing*.8) : 0,density,ratio);
-    dust.place(time,shaft,motion ? T.MathUtils.smoothstep(progress,.4,1.1)*.64 : 0,density,ratio);
+    petals.place(time,relative,motion ? family*.73*(1-closing*.86) : 0,density,ratio);
+    dust.place(time,shaft,motion ? T.MathUtils.smoothstep(progress,1.22,1.85)*(1-closing)*.64 : 0,density,ratio);
     glints.place(time,cradle,motion ? closing*.77 : 0,density,ratio);
-    fly(time,motion && density>=1 && progress>1.45 && progress<3.3);
+    fly(time,motion && density>=1 && progress>.55 && progress<1.65,camera.z);
   };
 }

@@ -21,3 +21,5 @@ export const OPENING = {cameraDelay: 645, revealDelay: 970, duration: 1775} as c
 
 /** Milliseconds a page is held during auto-advance. */
 export const holdOf = (id: string) => SETTINGS.pages.find((p) => p.id === id)?.holdMs ?? SETTINGS.defaultHoldMs;
+
+export const glideTo = (id: string) => Math.max(1, Math.min(SETTINGS.glideMs, holdOf(id)));

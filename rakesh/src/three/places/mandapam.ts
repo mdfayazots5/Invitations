@@ -1,7 +1,7 @@
 ﻿import * as T from 'three';
-import {CRADLE_Z} from './cradle';
-import {batchMeshes, bevelledPanel, brassMaterial, texture} from './materials';
-import {blossomGeometry, leafGeometry, leafMaterial, plantBatch, type Plant} from './flowers';
+import {CRADLE_Z} from '../cradle';
+import {batchMeshes, bevelledPanel, brassMaterial, texture} from '../materials';
+import {blossomGeometry, leafGeometry, leafMaterial, plantBatch, type Plant} from '../flowers';
 
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const color = (value: number) => new T.Color(value);
@@ -9,7 +9,7 @@ const rot = (x: number, y: number, z: number) => new T.Euler(x, y, z);
 const marigold = [0xffa831, 0xe98537, 0xffcb5a, 0xffe3a5].map(color);
 const gardenColors = [0x70924c, 0xa7af5c, 0x5b8149, 0xb2b875].map(color);
 
-export function createGarden(scene: T.Scene) {
+export function createMandapam(scene: T.Group) {
   const architecture = new T.Group();
   const vegetation = new T.Group();
   const objects = new T.Group();
@@ -57,17 +57,13 @@ export function createGarden(scene: T.Scene) {
   rough.colorSpace = T.NoColorSpace;
   floorMap.wrapS = floorMap.wrapT = rough.wrapS = rough.wrapT = T.RepeatWrapping;
   const stone = new T.MeshStandardMaterial({map: floorMap, roughnessMap: rough, roughness: .95});
-  const ground = new T.MeshStandardMaterial({color: 0x697440, roughness: 1, map: floorMap});
-  const earth = mesh(architecture, new T.PlaneGeometry(90, 100).rotateX(-Math.PI / 2), ground, 0, -.042, -24);
-  earth.receiveShadow = true;
-  mesh(architecture, new T.BoxGeometry(5.7, .058, 56), ochre, 0, -.019, -11);
   const slab = panel(1.02, 1.17, .045).rotateX(-Math.PI / 2);
-  const slabs = new T.InstancedMesh(slab, stone, 5 * 35);
+  const slabs = new T.InstancedMesh(slab, stone, 5 * 20);
   const pose = new T.Object3D();
-  for (let row = 0; row < 35; row++) for (let col = 0; col < 5; col++) {
+  for (let row = 0; row < 20; row++) for (let col = 0; col < 5; col++) {
     const i = row * 5 + col;
-    pose.position.set((col - 2) * 1.06 + .015 * Math.sin(i * 7), .014 + .004 * Math.sin(i), 13 - row * 1.23);
-    pose.rotation.y = .017 * Math.sin(i * 5.3);
+    pose.position.set((col - 2) * 1.06 + .075 * Math.sin(i * 7), .014 + .004 * Math.sin(i), -3.4 - row * 1.23);
+    pose.rotation.y = .045 * Math.sin(i * 5.3);
     pose.scale.set(.94 + .035 * Math.sin(i * 2.71), 1, .99 + .013 * Math.cos(i));
     pose.updateMatrix();
     slabs.setMatrixAt(i, pose.matrix);
@@ -98,14 +94,6 @@ export function createGarden(scene: T.Scene) {
     mesh(mandap, panel(.62,.19,.60), sandstone, x, 3.32, z, true);
     mesh(mandap, panel(.72,.09,.64), ochre, x, 3.464, z, true);
   }
-  for (const z of [-17.75, -22.45]) {
-    mesh(mandap, panel(5.05,z > -20 ? .095 : .24,.36), sandstone, 0, 3.67, z, true);
-    mesh(mandap, panel(5.24,.085,.58), trim, 0, 3.8, z, true);
-  }
-  for (const x of [-2.34,2.34]) {
-    mesh(mandap, panel(5,.23,.43).rotateY(Math.PI/2), sandstone, x, 3.60, -20.10, true);
-  }
-
   function arch(z: number, half: number, spring: number, crown: number) {
     const shape = new T.Shape();
     const edge = .24;
@@ -123,11 +111,10 @@ export function createGarden(scene: T.Scene) {
     tube(architecture, crest, sandstone, .026, 32);
     return crest;
   }
-  const innerArch = arch(-22.81, 2.36, 2.38, 1.64);
-  const entryArch = arch(1.05, 2.92, 2.78, 1.63);
+  const innerArch = arch(-21.05, 2.43, 2.64, 1.77);
   const archFlowers: Plant[] = [];
   const archLeaves: Plant[] = [];
-  for (const crest of [entryArch, innerArch]) {
+  for (const crest of [innerArch]) {
     for (let i=0; i<50; i++) {
       const p=crest.getPoint(i/49);
       p.y+=.04*Math.sin(i*2.6); p.z+=.09*Math.cos(i*3);
@@ -138,7 +125,7 @@ export function createGarden(scene: T.Scene) {
   vegetation.add(plantBatch(blossomGeometry(),flowerMaterial,archFlowers),plantBatch(leafGeometry(.52,1),leaves,archLeaves));
 
   const toran = new T.Group();
-  toran.position.set(0,3.53,-17.43);
+  toran.position.set(0,3.95,-20.57);
   const toranCurve = path([V(-2.55,0,0),V(-1.7,-.23,0),V(0,-.41,0),V(1.7,-.23,0),V(2.55,0,0)]);
   tube(toran,toranCurve,bark,.014,24);
   const toranLeaves: Plant[] = [], toranFlowers: Plant[]=[];
@@ -152,7 +139,7 @@ export function createGarden(scene: T.Scene) {
 
   const strands = [-1,1].map((side) => {
     const strand = new T.Group();
-    strand.position.set(side*2.09,3.59,-17.42);
+    strand.position.set(side*2.09,3.23,-20.46);
     const blossoms = Array.from({length:9},(_,i)=>bloom(V(Math.sin(i)*.031,-i*.102,.045),.118+(i%2)*.04,i));
     strand.add(plantBatch(blossomGeometry(10),flowerMaterial,blossoms));
     tube(strand,path([V(0,0,0),V(0,-.49,0),V(.02,-.9,0)]),bark,.009);
@@ -162,7 +149,7 @@ export function createGarden(scene: T.Scene) {
 
   const kolam = texture(256,256,(ctx)=>{
     ctx.translate(128,128);
-    ctx.lineWidth=2.8; ctx.strokeStyle='#fff1cbde';
+    ctx.lineWidth=2.8; ctx.strokeStyle='#eedab0bc';
     for(const radius of [15,48,83,100]){
       ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
     }
@@ -182,9 +169,9 @@ export function createGarden(scene: T.Scene) {
   };
   const smallLeaves: Plant[] = [], bananaLeaves: Plant[] = [], shrubBlooms: Plant[]=[];
   for (const side of [-1,1]) {
-    for (const z of [3,-3,-8.5,-13.6,-18.4,-23.2,-28.4,-34]) {
+    for (const z of [-8.5,-13.6,-18.4,-23.2,-28.4]) {
       const x=side*(3.25+Math.sin(z)*.19);
-      for(let i=0;i<31;i++){
+      for(let i=0;i<19;i++){
         const a=i*2.39996;
         const p=V(x+.62*Math.cos(a),.04+(i%6)*.055,z+.85*Math.sin(a));
         smallLeaves.push({position:p,size:.27+(i%7)*.035,color:gardenColors[(i+2)%4],rotation:rot(-.85+(i%4)*.29,Math.sin(a),a)});
@@ -199,14 +186,14 @@ export function createGarden(scene: T.Scene) {
         rotation:rot(-.6-(i%3)*.20,i*2.36,side*(i%3-1)*.37),
       });
     }
-    for(const z of [3,-7,-26,-34,-42]){
+    for(const z of [-10,-25,-34]){
       const x=side*(5.4+Math.sin(z)*.63);
       const height=3.28+Math.cos(z)*.52;
       tube(vegetation,path([V(x,0,z),V(x+.12,height*.55,z),V(x-.21,height,z+.12)]),bark,.084);
       for(let b=0;b<5;b++){
         const a=b*2.39+z,tip=V(x+Math.cos(a)*.84,height+Math.sin(a)*.41,z+Math.sin(a)*.83);
         tube(vegetation,path([V(x,height*.68,z),V(x,height*.83,z),tip]),bark,.026,6);
-        for(let i=0;i<12;i++){
+        for(let i=0;i<9;i++){
           const angle=i*2.39;
           smallLeaves.push({position:tip.clone().add(V(Math.cos(angle)*.31,Math.sin(angle)*.38,Math.sin(angle*3)*.26)),size:.56+(i%4)*.10,color:gardenColors[(i+b)%4],rotation:rot(-.61+i*.19,angle,angle)});
         }
@@ -240,57 +227,11 @@ export function createGarden(scene: T.Scene) {
     position:V(-1.62,.68,-16.93),size:.30,color:gardenColors[i%4],rotation:rot(-.87,i*Math.PI/3,i*.29),
   }))));
 
-  const horizon=new T.Group();
-  scene.add(horizon);
-  const distant=new T.MeshStandardMaterial({color:0xa78972,roughness:1});
-  const distantRoof=new T.MeshStandardMaterial({color:0x805f4a,roughness:1});
-  for(const [x,z,scale] of [[-7,-40,1],[7,-38,.85],[-11,-46,1.18]]){
-    mesh(horizon,panel(5.2*scale,1.83*scale,2.7*scale),distant,x,.9*scale,z);
-    const ridge=new T.ConeGeometry(2.26*scale,1.11*scale,4,1).rotateY(Math.PI/4);
-    ridge.scale(1.75,1,.95);
-    mesh(horizon,ridge,distantRoof,x,2.17*scale,z);
-  }
-  for(let i=0;i<13;i++){
-    const p=V(-20+i*3.3,-.31,-48-Math.sin(i)*5);
-    const hill=new T.SphereGeometry(1,12,7);
-    hill.scale(5.6,1.25+.75*Math.sin(i*5.18)**2,3.5);
-    mesh(horizon,hill,ground,p.x,p.y,p.z);
-  }
-
-  const curtain=new T.Group();
-  curtain.position.z=1.52;
-  scene.add(curtain);
-  const silk = new T.MeshPhysicalMaterial({color:0xf0c9a4,roughness:.56,sheen:.81,sheenColor:color(0xffe1b9),sheenRoughness:.78,side:T.DoubleSide});
-  const rail=path([V(-3.17,3.78,0),V(0,3.78,0),V(3.17,3.78,0)]);
-  tube(curtain,rail,brass,.044);
-  const halves=[-1,1].map((side)=>{
-    const holder=new T.Group();
-    const fabric=new T.PlaneGeometry(3.05,3.73,28,12).translate(-side*1.525,1.895,0);
-    const vertices=fabric.attributes.position;
-    for(let i=0;i<vertices.count;i++){
-      const x=vertices.getX(i), y=vertices.getY(i);
-      vertices.setZ(i,Math.sin(x*15.3)*(.077+(3.8-y)*.029)+Math.sin(y*2+x*2.1)*.032);
-      vertices.setY(i,y+Math.cos(x*6)*Math.pow(1-y/3.8,4)*.04);
-    }
-    fabric.computeVertexNormals();
-    mesh(holder,fabric,silk,0,0,0,false);
-    curtain.add(holder);
-    return {side,holder};
-  });
-
-  for(const group of [architecture,mandap,vegetation,objects,horizon]) batchMeshes(group);
-  return {
-    update(time:number,opening:number,cameraZ:number,motion:boolean) {
-      for(const {side,holder} of halves){
-        holder.position.x=side*(3.05-opening*.14);
-        holder.scale.x=1-opening*.76;
-        holder.rotation.y=side*opening*.13;
-      }
-      curtain.visible=cameraZ>1.1;
-      wind.value=motion?time:0;
-      toran.rotation.x=motion?Math.sin(time*.85)*.042:0;
-      strands.forEach((strand,i)=>{strand.rotation.z=motion?Math.sin(time*1.14+i*1.38)*.038:0;});
-      glow.opacity=motion?.57+Math.sin(time*8.5)*.09+Math.sin(time*12.6)*.04:.60;
-    },
+  for (const group of [architecture,mandap,vegetation,objects]) batchMeshes(group);
+  return (time:number,motion:boolean) => {
+    wind.value=motion?time:0;
+    toran.rotation.x=motion?Math.sin(time*.85)*.042:0;
+    strands.forEach((strand,i)=>{strand.rotation.z=motion?Math.sin(time*1.14+i*1.38)*.038:0;});
+    glow.opacity=motion?.57+Math.sin(time*8.5)*.09+Math.sin(time*12.6)*.04:.60;
   };
 }

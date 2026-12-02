@@ -19,7 +19,7 @@ export function createPost(renderer: T.WebGLRenderer) {
         float radius = length((coords-.5)*vec2(.92, 1.0));
         color *= (1. - .10*smoothstep(.20, .71, radius)) * vec3(1.025,1.003,.98);
         float grain = fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
-        gl_FragColor = vec4(max(vec3(0.),color+grain*.04),1.);
+        gl_FragColor = vec4(max(vec3(0.),color+grain*.014),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }

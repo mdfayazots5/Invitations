@@ -66,3 +66,21 @@ The minimum screenshot contrast was 4.93:1 for body text and 5.54:1 for large te
 ## Cradle visibility follow-up
 
 The faceless swaddle in the original profile read as bedding in the phone view. The cradle now shows a sleeping baby with a modeled face and dark hair by default. The face is angled toward the guest and sits above the front garland. A follow-up Chromium capture at 390 × 844 measured 24,552 cradle triangles, within the original 25,000-triangle limit.
+
+## Place-by-place journey
+
+The camera now advances about 53–62 scene units per leg. It passes through the village gate, the family courtyard, and the mandapam before reaching the banyan pond. The road and distant tree line connect the places. Nearby scenery is drawn in groups with overlapping visibility ranges, and the sky and lighting change continuously along the route. The same cradle model appears at the mandapam and beside the pond. Its sleeping face stays enabled after the earlier visibility correction.
+
+| View | What to check in `qa/places/` |
+|---|---|
+| Cover | Folded cloth and marigold valance sit below the opening copy and controls. |
+| Welcome | A carved arch and mango leaves frame a receding lane. A small warm silhouette marks the ceremony in the distance. |
+| Family | A solid plaster façade, paneled double door, shuttered windows and pitched tile roof identify the house. The tulsi planter sits off the entrance beside the courtyard kolam. |
+| Event | The wide mandapam shot shows the carved platform, flowers, lamps and cradle. The lake and dusk lighting appear later. |
+| Closing | Banyan branches, pond reflections, a distant shrine, floating lights and stars establish dusk. The nearer cradle keeps the baby readable. |
+
+The checker captures the cover and all chapters, verifies that fixed controls stay above the scenery, and compares scene-only crops. It also captures 25%, 50%, and 75% spatial progress along each chapter glide in both directions. These frames check the route and distinct compositions. Live swipe, timing, crossfade, and the illustrated fallback are checked separately.
+
+The chapter crops differed by 45.69–80.63 RGB points against the 15-point threshold. The minimum screenshot contrast was 5.56:1 for body text and 5.17:1 for large text. The sampled glides peaked at 63 draw calls and 89,370 triangles. On a 360 × 640 screen, the house sits beneath the Event Details button with the door, steps, and tulsi still in view.
+
+Across all three quality tiers, the settled scenes peaked at 73 draw calls and 104,904 triangles. The cradle used 24,552 triangles and the scene module was 151,407 bytes compressed. The mid tier ran at 3–5 fps in Chromium with SwiftShader and 4× CPU throttling. The 60 fps target still needs verification on a physical mid-range Android phone.

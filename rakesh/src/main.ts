@@ -1,6 +1,6 @@
 import './styles.css';
 import {C, TEST_MODE} from './invite.config';
-import {holdOf, OPENING, SETTINGS} from './settings';
+import {glideTo, holdOf, OPENING, SETTINGS} from './settings';
 import type {GardenWorld} from './three/world';
 import {prepareReveal} from './reveal';
 import {createMusic} from './music';
@@ -181,8 +181,13 @@ function startRelease(scene?: GardenWorld) {
 
 function followWorld(jump = false) {
   if (!world) return;
-  if (!opened || window.performance.now() < curtainUntil) {
+  if (!opened) {
     world.follow(0, jump);
+    return;
+  }
+  if (curtainUntil) {
+    const time = Math.max(0, Math.min(1, (performance.now() - curtainUntil) / (OPENING.duration - OPENING.cameraDelay)));
+    world.follow(time < .5 ? 4 * time ** 3 : 1 - (-2 * time + 2) ** 3 / 2, jump);
     return;
   }
   if (reduced.matches) {
@@ -252,10 +257,12 @@ function goTo(index: number, focus: boolean, instant = reduced.matches) {
   chapters.classList.add('gliding');
   const from = chapters.scrollTop;
   const start = performance.now();
+  const duration = glideTo(page.id);
   const step = (now: number) => {
-    const t = Math.min(1, (now - start) / Math.max(1, SETTINGS.glideMs));
+    const t = Math.min(1, (now - start) / duration);
     const ease = t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
     chapters.scrollTop = from + (destination - from) * ease;
+    followWorld();
     if (t < 1) glideFrame = requestAnimationFrame(step);
     else finish();
   };
@@ -278,9 +285,18 @@ function open(index: number, withAnimation: boolean) {
   schedule(true);
   cover.classList.add(animate ? 'opening' : 'dismissed');
   if (animate) {
-    window.setTimeout(() => { curtainUntil = 0; followWorld(); }, OPENING.cameraDelay);
+    const travel = () => {
+      if (!curtainUntil) return;
+      followWorld();
+      requestAnimationFrame(travel);
+    };
+    requestAnimationFrame(travel);
     window.setTimeout(() => { revealAfter = 0; setActive(active); }, OPENING.revealDelay);
-    window.setTimeout(() => cover.classList.add('dismissed'), OPENING.duration);
+    window.setTimeout(() => {
+      curtainUntil = 0;
+      cover.classList.add('dismissed');
+      followWorld();
+    }, OPENING.duration);
   }
 }
 

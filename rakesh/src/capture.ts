@@ -1,4 +1,4 @@
-import {holdOf, OPENING, SETTINGS} from './settings';
+import {glideTo, holdOf, OPENING, SETTINGS} from './settings';
 import type {GardenWorld} from './three/world';
 
 export const COVER_HOLD_MS = 3650;
@@ -15,7 +15,7 @@ export type VideoCapture = {duration: number; frame: (ms: number) => void};
 export function createVideo({chapters, cover, coverCopy, pages, copies, setActive}: Elements, world?: GardenWorld): VideoCapture {
   const starts = [COVER_HOLD_MS + OPENING.duration];
   const holds = pages.map((page, index) => holdOf(page.id) + (index === 0 ? SETTINGS.startDelayMs : 0));
-  for (let i = 1; i < pages.length; i++) starts.push(starts[i - 1] + holds[i - 1] + SETTINGS.glideMs);
+  for (let i = 1; i < pages.length; i++) starts.push(starts[i - 1] + holds[i - 1] + glideTo(pages[i].id));
   const duration = starts.at(-1)! + holds.at(-1)!;
   let time = 0;
   let opened = false;
@@ -45,7 +45,7 @@ export function createVideo({chapters, cover, coverCopy, pages, copies, setActiv
 
     const passed = starts.reduce((last, start, index) => time >= start ? index : last, -1);
     const index = Math.max(0, passed);
-    const transition = index < pages.length - 1 ? clamp((time - starts[index] - holds[index]) / Math.max(1, SETTINGS.glideMs)) : 0;
+    const transition = index < pages.length - 1 ? clamp((time - starts[index] - holds[index]) / glideTo(pages[index+1].id)) : 0;
     const eased = ease(transition);
     const shown = Math.min(pages.length - 1, index + Number(transition > .72));
     if (shown !== active) {

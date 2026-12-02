@@ -1,12 +1,14 @@
 ﻿import * as T from 'three';
-import {stations} from './stations';
+import {STATIONS} from './stations';
 import {texture} from './materials';
 
 export function createSky(scene: T.Scene, direction: T.Vector3) {
   const uniforms = {
-    zenith: {value: stations[0].sky.clone()},
-    horizon: {value: stations[0].mist.clone()},
-    sunTint: {value: stations[0].sun.clone()},
+    zenith: {value: STATIONS[0].palette.top.clone()},
+    middle: {value: STATIONS[0].palette.mid.clone()},
+    horizon: {value: STATIONS[0].palette.horizon.clone()},
+    sunTint: {value: STATIONS[0].palette.sun.clone()},
+    stars: {value: 0}, clouds: {value: .55},
     sunDirection: {value: direction},
   };
   const skyMaterial = new T.ShaderMaterial({
@@ -22,7 +24,8 @@ export function createSky(scene: T.Scene, direction: T.Vector3) {
     `,
     fragmentShader: `
       varying vec3 direction;
-      uniform vec3 zenith, horizon, sunTint, sunDirection;
+      uniform vec3 zenith, middle, horizon, sunTint, sunDirection;
+      uniform float stars, clouds;
       float hash(vec2 p) { return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
@@ -32,15 +35,19 @@ export function createSky(scene: T.Scene, direction: T.Vector3) {
       void main() {
         vec3 ray = normalize(direction);
         vec3 low = mix(horizon, sunTint, .20);
-        vec3 middle = mix(zenith, horizon, .45);
         vec3 color = mix(low, middle, smoothstep(-.075,.36,ray.y));
         color = mix(color, zenith, smoothstep(.28,.82,ray.y));
         vec2 uv = vec2(ray.x * 12.0 + ray.z * 2.5, ray.y * 24.0);
         float cloud = smoothstep(.48,.76,noise(uv)*.68 + noise(uv*2.03)*.32);
-        color = mix(color, horizon, cloud * smoothstep(.03,.22,ray.y) * (1.0-smoothstep(.36,.63,ray.y)) * .38);
+        color = mix(color, horizon, cloud * smoothstep(.03,.22,ray.y) * (1.0-smoothstep(.36,.63,ray.y)) * clouds * .58);
         float facing = max(0.0, dot(ray, sunDirection));
         color = mix(color, sunTint, pow(facing, 9.0) * 0.55);
-        color = mix(color, vec3(1.0, .93, .76), smoothstep(.9980,.9991,facing) * .75);
+        color = mix(color, vec3(1.0, .93, .76), smoothstep(.9980,.9991,facing) * .75 * (1.-stars));
+        vec2 field = vec2(atan(ray.x, -ray.z), asin(ray.y))*94.;
+        vec2 cell = floor(field);
+        vec2 point = fract(field)-vec2(.2+.6*hash(cell+74.),.2+.6*hash(cell+51.));
+        float sparkle = step(.957,hash(cell+12.))*(1.-smoothstep(.035,.16,length(point)));
+        color += sparkle*stars*smoothstep(.04,.24,ray.y)*vec3(.74,.76,.86);
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
       }
@@ -53,7 +60,7 @@ export function createSky(scene: T.Scene, direction: T.Vector3) {
   return {sky, uniforms};
 }
 
-export function createLightShafts(scene: T.Scene, z: number) {
+export function createLightShafts(scene: T.Group, z: number) {
   const map = texture(64, 128, (ctx) => {
     ctx.translate(32, 60);
     ctx.scale(.55, 1);

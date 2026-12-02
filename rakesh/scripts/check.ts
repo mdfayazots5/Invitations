@@ -5,6 +5,7 @@ import {preview} from 'vite';
 import {C} from '../src/invite.config.ts';
 import {SETTINGS} from '../src/settings.ts';
 import {contrastOf, renderedPixels} from './pixels.ts';
+import {checkPlaces} from './places-check.ts';
 
 const registry = JSON.parse(await readFile(new URL('../../invites.json', import.meta.url), 'utf8'));
 assert.ok(registry.invites.some((invite: {folder: string; branch: string}) => invite.folder === 'rakesh' && invite.branch === 'Rakesh'));
@@ -52,6 +53,7 @@ async function checkLayout(page: Page, selector: string) {
 
 async function screenshot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  await page.locator('.scene-still').waitFor({state:'detached'});
   await page.screenshot({path: `qa/${name}.png`});
 }
 
@@ -211,7 +213,11 @@ try {
   assert.equal(await direct.locator('.cover').isVisible(), false);
   await checkLayout(direct, '#event');
   await direct.locator('#world').waitFor({state: 'detached'});
+  await mkdir('qa/places',{recursive:true});
+  await direct.screenshot({path:'qa/places/390-event-nowebgl.png'});
+  await direct.close();
   console.log('Passed direct event link with WebGL blocked');
+  await checkPlaces(browser,url);
 } finally {
   await browser.close();
   await new Promise<void>((resolve, reject) => server.httpServer.close((error) => error ? reject(error) : resolve()));

@@ -1,12 +1,17 @@
 ﻿import * as T from 'three';
 import {createCradle, CRADLE_Z} from './cradle';
-import {createGarden} from './garden';
+import {createMandapam} from './places/mandapam';
+import {createGate} from './places/gate';
+import {createCourtyard} from './places/courtyard';
+import {createCurtain} from './places/curtain';
+import {createBanyan} from './places/banyan';
+import {makeKit} from './places/kit';
+import {createHorizon, createLane, createVerge} from './horizon';
 import {texture} from './materials';
 import {createLightShafts, createSky} from './sky';
 import {createLights} from './lights';
-import {stations, lastStation, eyePath, lookPath} from './stations';
+import {STATIONS, EVENT_CRADLE_Z, BANYAN_CRADLE_Z, lastStation, camPath, lookPath, newPalette, paletteAt} from './stations';
 import {QUALITY, tierFromProbe, requestedTier} from './quality';
-import {SETTINGS} from '../settings';
 import {createParticles} from './particles';
 import {createPost} from './post';
 
@@ -26,17 +31,40 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   const post = createPost(renderer);
 
   const scene = new T.Scene();
-  const fog = new T.FogExp2(stations[0].mist, .051);
+  const fog = new T.Fog(STATIONS[0].palette.horizon, 14, 90);
   scene.fog = fog;
-  const camera = new T.PerspectiveCamera(48, 1, .08, 105);
+  const camera = new T.PerspectiveCamera(48, 1, .08, 145);
   const lighting = createLights(scene, renderer);
 
   const {sky, uniforms} = createSky(scene, lighting.direction);
 
-  const garden = createGarden(scene);
-  const particles = createParticles(scene, CRADLE_Z);
+  const kit=makeKit();
+  createLane(scene);
+  const updateHorizon=createHorizon(scene);
+  const updateVerge=createVerge(scene,kit);
+  const zones: {group:T.Group; from:number; to:number}[]=[];
+  function beginZone(from:number,to:number,z:number) {
+    const group=new T.Group();
+    group.position.z=z;
+    zones.push({group,from,to});
+    scene.add(group);
+    return group;
+  }
+  const curtainZone=beginZone(0,.24,0);
+  const gateZone=beginZone(.30,1.86,-45);
+  const familyZone=beginZone(1.24,2.29,-100);
+  const eventZone=beginZone(2.26,3.48,EVENT_CRADLE_Z-CRADLE_Z);
+  const banyanZone=beginZone(3.29,4,-215.7);
+  const updateCurtain=createCurtain(curtainZone,kit);
+  const updateGate=createGate(gateZone,kit);
+  const updateFamily=createCourtyard(familyZone,kit);
+  const updateEvent=createMandapam(eventZone);
+  const updateBanyan=createBanyan(banyanZone,kit);
+  createLightShafts(gateZone,-10.1);
+  createLightShafts(familyZone,-10.6);
+  const particles = createParticles(scene, BANYAN_CRADLE_Z);
   const cradle = createCradle();
-  cradle.group.position.set(0, .385, CRADLE_Z);
+  cradle.group.position.set(0, .385, EVENT_CRADLE_Z);
   cradle.group.rotation.y = -.11;
   scene.add(cradle.group);
 
@@ -52,15 +80,11 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     map: shadowTexture, transparent: true, depthWrite: false, toneMapped: false,
   }));
   contact.rotation.x = -Math.PI / 2;
-  contact.position.set(0, .362, CRADLE_Z);
+  contact.position.set(0, .362, EVENT_CRADLE_Z);
   scene.add(contact);
-
-  scene.traverse((object) => {
-    if (!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial)) return;
-    object.receiveShadow = true;
-    if (!(object instanceof T.InstancedMesh) && object.position.y > .14) object.castShadow = true;
-  });
-  createLightShafts(scene, -22);
+  const duskLamp=new T.PointLight(0xffc291,0,6.5,2);
+  duskLamp.position.set(-.72,2.37,BANYAN_CRADLE_Z+2.2);
+  scene.add(duskLamp);
   lighting.configure(tier);
 
   let position = 0;
@@ -76,6 +100,11 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   let probeFrames = 0;
   const eye = new T.Vector3();
   const look = new T.Vector3();
+  const palette=newPalette();
+  const app=canvas.parentElement;
+  let activePlace=-1;
+  let previousStill:HTMLCanvasElement|undefined;
+  let fadedStill:HTMLCanvasElement|undefined;
   let clock = (timestamp: number) => timestamp;
   let manualClock = false;
   let rawTime = Number(document.timeline.currentTime ?? 0);
@@ -103,14 +132,13 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     const elapsed = last ? now - last : 0;
     const dt = Math.min(elapsed, 65) / 1000;
     last = now;
-    if (motion) position += (target - position) * (1 - Math.exp(-dt * 1000 / Math.max(60, SETTINGS.glideMs * .16)));
-    if (!motion || Math.abs(target - position) < .002) position = target;
+    position = poster ? 3 : target;
     const pathProgress = position / lastStation;
-    eyePath.getPoint(pathProgress, eye);
+    camPath.getPoint(pathProgress, eye);
     lookPath.getPoint(pathProgress, look);
     if (poster) {
-      eye.set(3.02, 2.78, CRADLE_Z + 7.1);
-      look.set(-.12, 1.58, CRADLE_Z);
+      eye.set(2.7, 2.89, EVENT_CRADLE_Z + 9.7);
+      look.set(-.12, 1.63, EVENT_CRADLE_Z);
     }
     const steady = motion && position > .98 && Math.abs(target - position) < .035 && Math.abs(target - Math.round(target)) < .02;
     held = steady ? Math.min(1, held + dt / 8) : Math.max(0, held - dt * 2.5);
@@ -125,23 +153,70 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     camera.lookAt(look);
     sky.position.copy(eye);
 
-    const from = Math.min(lastStation - 1, Math.floor(position));
-    const weight = T.MathUtils.smoothstep(position - from, 0, 1);
-    const a = stations[from];
-    const b = stations[from + 1];
-    camera.setViewOffset(width, height, 0, poster ? -height * .035 : -height * T.MathUtils.lerp(a.drop, b.drop, weight), width, height);
-    uniforms.zenith.value.copy(a.sky).lerp(b.sky, weight);
-    uniforms.horizon.value.copy(a.mist).lerp(b.mist, weight);
-    uniforms.sunTint.value.copy(a.sun).lerp(b.sun, weight);
-    fog.color.copy(uniforms.horizon.value);
-    lighting.update(look, uniforms.sunTint.value);
+    const shortViewport = 1 - T.MathUtils.smoothstep(height, 640, 800);
+    const atFamily = 1 - T.MathUtils.smoothstep(Math.abs(position - 2), .15, .55);
+    const drop = paletteAt(position,palette) + .105 * shortViewport * atFamily;
+    camera.setViewOffset(width, height, 0, poster ? -height * .035 : -height * drop, width, height);
+    uniforms.zenith.value.copy(palette.top);
+    uniforms.middle.value.copy(palette.mid);
+    uniforms.horizon.value.copy(palette.horizon);
+    uniforms.sunTint.value.copy(palette.sun);
+    uniforms.stars.value=palette.stars;
+    uniforms.clouds.value=palette.clouds;
+    fog.color.copy(palette.horizon);
+    fog.near=palette.fogNear;
+    fog.far=palette.fogFar;
+    lighting.update(look,palette);
+    updateHorizon(eye,palette.horizon,position);
+    updateVerge(eye.z);
+    for(const zone of zones) zone.group.visible=position>=zone.from && position<=zone.to;
+    const place=Math.round(position);
+    if(app && activePlace!==place){
+      if(reduced.matches && activePlace>=0 && !poster && !manualClock && previousStill){
+        fadedStill?.remove();
+        const outgoing=previousStill;
+        previousStill=undefined;
+        fadedStill=outgoing;
+        canvas.after(outgoing);
+        outgoing.animate([{opacity:1},{opacity:0}],{duration:175}).onfinish=()=>{
+          outgoing.remove();
+          if(fadedStill===outgoing) fadedStill=undefined;
+        };
+      }
+      app.dataset.place=STATIONS[place].name;
+      activePlace=place;
+    }
     const t = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.clamp((now - openTime) / 1450, 0, 1);
     const curtain = t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
-    garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion);
+    if(curtainZone.visible) updateCurtain(motion ? curtain : Number(curtainsOpen));
+    const seconds=now/1000;
+    if(gateZone.visible) updateGate(motion?seconds:0,motion?T.MathUtils.smoothstep(position,.76,1):1);
+    if(familyZone.visible) updateFamily(seconds,motion,motion?T.MathUtils.smoothstep(position,1.8,2):1);
+    if(eventZone.visible) updateEvent(seconds,motion);
+    if(banyanZone.visible) updateBanyan(seconds,motion,T.MathUtils.smoothstep(position,3.32,3.93));
+    // The same model is reused after the camera passes the event stage and before the pond appears through the mist.
+    const atPond=position>=3.49;
+    const cradleZ=atPond?BANYAN_CRADLE_Z:EVENT_CRADLE_Z;
+    const cradleVisible=position>=2.34 && (position<=3.42 || position>=3.60);
+    cradle.group.visible=contact.visible=cradleVisible;
+    cradle.group.position.set(0,atPond?.284:.385,cradleZ);
+    contact.position.set(0,atPond?.267:.362,cradleZ);
+    duskLamp.position.z=cradleZ+2.2;
+    duskLamp.intensity=atPond ? palette.stars*19 : cradleVisible ? T.MathUtils.smoothstep(position,2.76,3)*4.2 : 0;
     particles(now / 1000, eye, motion, QUALITY[tier].particles, position, renderer.getPixelRatio());
     cradle.update(now / 1000, motion);
     renderer.info.reset();
     post.render(scene, camera);
+    if(reduced.matches && !poster && !manualClock){
+      previousStill ??= document.createElement('canvas');
+      previousStill.className='scene-still';
+      previousStill.setAttribute('aria-hidden','true');
+      if(previousStill.width!==canvas.width || previousStill.height!==canvas.height){
+        previousStill.width=canvas.width;
+        previousStill.height=canvas.height;
+      }
+      previousStill.getContext('2d')?.drawImage(canvas,0,0);
+    }
 
     if (firstPaint) {
       firstPaint = false;
@@ -193,6 +268,8 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   canvas.addEventListener('webglcontextlost', (event) => {
     event.preventDefault();
     contextLost = true;
+    fadedStill?.remove();
+    previousStill=undefined;
     onReady(false);
     restart();
   });
@@ -230,7 +307,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
       manualClock = manual;
       last = 0;
     },
-    info: () => ({tier, fps: averageFps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cradleTriangles: cradle.triangles(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}),
+    info: () => ({tier, fps: averageFps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cradleTriangles: cradle.triangles(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, position, eyeZ:eye.z, place:STATIONS[Math.round(position)].name}),
     follow(progress: number, jump = false, hold?: number) {
       target = T.MathUtils.clamp(progress, 0, lastStation);
       if (jump) position = target;

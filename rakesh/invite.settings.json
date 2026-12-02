@@ -2,7 +2,7 @@
   "autoAdvance": true,
   "scratchDelayMs": 0,
   "startDelayMs": 0,
-  "glideMs": 950,
+  "glideMs": 1100,
   "defaultHoldMs": 6800,
   "replayHeroHoldMs": 6800,
   "pages": [

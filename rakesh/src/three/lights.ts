@@ -1,6 +1,7 @@
 ﻿import * as T from 'three';
 import {texture} from './materials';
 import {QUALITY, type Tier} from './quality';
+import type {Palette} from './stations';
 
 export function createLights(scene: T.Scene, renderer: T.WebGLRenderer) {
   const fill = new T.HemisphereLight(0xc5daf4, 0xa27954, .66);
@@ -57,8 +58,14 @@ export function createLights(scene: T.Scene, renderer: T.WebGLRenderer) {
         shadow.mapSize.setScalar(size);
       }
     },
-    update(target: T.Vector3, color: T.Color) {
-      sun.color.copy(color);
+    update(target: T.Vector3, palette: Palette) {
+      fill.color.copy(palette.hemiSky);
+      fill.groundColor.copy(palette.hemiGround);
+      fill.intensity=palette.hemi;
+      sun.color.copy(palette.light);
+      sun.intensity=palette.lightI;
+      direction.set(-.73,palette.sunY,-.44).normalize();
+      scene.environmentIntensity=.61-palette.stars*.28;
       sun.target.position.set(target.x, .5, target.z);
       sun.position.copy(sun.target.position).addScaledVector(direction, 15);
     },
