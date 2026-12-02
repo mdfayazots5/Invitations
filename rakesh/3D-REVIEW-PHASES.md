@@ -1,5 +1,7 @@
 # Rakesh 3D review and phase-wise changes
 
+[PROMPT-PLACES.md](PROMPT-PLACES.md) supersedes the camera and set-dressing phases below.
+
 Reviewed as a designer, at 390 × 844, WebGL on, `?q=high`. Screenshots are in `qa/review-designer/`. Frame names are given with each finding. The 360 px and no-WebGL captures did not save, so those are not reviewed here.
 
 Reference: insMind "3D Invitation" page. It gives vocabulary, not specs: layered depth, camera motion, glow, floating details, a cinematic reveal, short high-contrast text with clear space, soft music. Camera paths and timings below are our own decisions.
