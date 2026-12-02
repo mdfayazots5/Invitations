@@ -65,6 +65,15 @@ app.innerHTML = `
         <h2 class="script" id="closing-title">With love</h2>
         <p class="closing-line">${C.closing}</p>
         <p class="eyebrow">${C.hosts}</p>
+        <div class="chapter-action">${next('memories', 'Blessings from our family')}</div>
+      </div>
+      ${artBay()}
+    </section>
+    <section class="chapter memories" id="memories" aria-labelledby="memories-title" tabindex="-1">
+      <div class="chapter-copy">
+        ${flourish}
+        <h2 class="script" id="memories-title">Blessings from our family</h2>
+        <video class="family-video" src="${import.meta.env.BASE_URL}family-video.mp4" controls playsinline preload="metadata" aria-label="A video blessing from our family"></video>
         <div class="chapter-action"><button class="button liquid" type="button" data-replay>View again</button></div>
       </div>
       ${artBay()}
@@ -75,6 +84,7 @@ app.innerHTML = `
     <a href="#family" aria-label="Family invitation"></a>
     <a href="#event" aria-label="Event details"></a>
     <a href="#closing" aria-label="Closing message"></a>
+    <a href="#memories" aria-label="Family video"></a>
   </nav>
   <section class="cover" aria-labelledby="cover-title">
     <div class="cover-copy">

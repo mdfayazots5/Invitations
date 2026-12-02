@@ -9,7 +9,8 @@
     {"id": "welcome", "label": "Cover & cradle", "holdMs": 6800},
     {"id": "family", "label": "Family invitation", "holdMs": 7800},
     {"id": "event", "label": "Event details", "holdMs": 10000},
-    {"id": "closing", "label": "Closing message", "holdMs": 6000}
+    {"id": "closing", "label": "Closing message", "holdMs": 6000},
+    {"id": "memories", "label": "Family video", "holdMs": 12000}
   ],
   "music": {
     "enabled": true,

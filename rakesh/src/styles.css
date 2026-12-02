@@ -259,8 +259,10 @@ body:not(.world-ready) .chapter {
 .world-ready .chapter { padding-top: max(75px, calc(env(safe-area-inset-top) + 61px)); }
 .world-ready .cover { padding-top: max(80px, calc(env(safe-area-inset-top) + 66px)); }
 .world-ready .chapter-copy, .world-ready .cover-copy { text-shadow: 0 1px 10px #fff8e9, 0 0 18px #fff1d3a0; }
-.world-ready .closing .chapter-copy { color:#fff0e1; text-shadow:0 2px 10px #1c172c; }
-.world-ready .closing :is(.script, .flourish, .eyebrow) { color:#ffe1b0; }
+.world-ready .closing .chapter-copy, .world-ready .memories .chapter-copy { color:#fff0e1; text-shadow:0 2px 10px #1c172c; }
+.chapter.memories { --fallback-sky: #f3ceb5; }
+.family-video { display: block; width: min(86vw, 340px); aspect-ratio: 16 / 9; height: auto; margin: .7rem auto 0; border-radius: 14px; background: #2a1f1a; box-shadow: 0 8px 24px #3a20104d; }
+.world-ready :is(.closing, .memories) :is(.script, .flourish, .eyebrow) { color:#ffe1b0; }
 .world-ready .liquid { text-shadow: none; }
 
 .video #app, .og #app { max-width: none; }

@@ -13,7 +13,7 @@ for (const key of ['scratchDelayMs', 'startDelayMs', 'glideMs', 'defaultHoldMs',
   assert.ok(Number.isFinite(SETTINGS[key]) && SETTINGS[key] >= 0, key);
 }
 assert.equal(typeof SETTINGS.autoAdvance, 'boolean');
-assert.deepEqual(SETTINGS.pages.map(({id}) => id), ['welcome', 'family', 'event', 'closing']);
+assert.deepEqual(SETTINGS.pages.map(({id}) => id), ['welcome', 'family', 'event', 'closing', 'memories']);
 assert.ok(SETTINGS.pages.every(({label, holdMs}) => label && Number.isFinite(holdMs) && holdMs >= 0));
 const track = SETTINGS.music;
 assert.equal(typeof track.enabled, 'boolean');
