@@ -31,7 +31,7 @@ body { background: radial-gradient(ellipse at 50% 40%, #f7e6cf, #ddc7ae); }
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(180deg, #fff2dc 0%, #fff3deed 10%, #fff6e3e8 32%, #fff6e3b0 44%, #fff4de45 57%, transparent 70%);
+  background: linear-gradient(180deg, #fff2dcd9 0%, #fff3deb8 13%, #fff6e360 23%, transparent 31%);
   transition: opacity 700ms;
 }
 .world-ready #app::before { opacity: 1; }

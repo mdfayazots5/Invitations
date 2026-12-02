@@ -2,7 +2,7 @@
 import {createCradle} from './cradle';
 import {createGarden} from './garden';
 import {texture} from './materials';
-import {createSky} from './sky';
+import {createLightShafts, createSky} from './sky';
 import {createLights} from './lights';
 import {stations, lastStation, eyePath, lookPath} from './stations';
 import {QUALITY, tierFromProbe, requestedTier} from './quality';
@@ -19,12 +19,12 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
   renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[tier].dpr));
 
   const scene = new T.Scene();
-  const fog = new T.Fog(stations[0].mist, 9, 36);
+  const fog = new T.FogExp2(stations[0].mist, .051);
   scene.fog = fog;
   const camera = new T.PerspectiveCamera(48, 1, .08, 105);
-  const {sun} = createLights(scene);
+  const lighting = createLights(scene, renderer);
 
-  const {sky, uniforms} = createSky(scene);
+  const {sky, uniforms} = createSky(scene, lighting.direction);
 
   const garden = createGarden(scene);
   const baby = await new T.TextureLoader().loadAsync(`${art}baby.webp`).catch(() => undefined);
@@ -53,6 +53,17 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     shadow.position.set(0, .317, z);
     scene.add(shadow);
   }
+
+  scene.traverse((object) => {
+    if (!(object instanceof T.Mesh) || !(object.material instanceof T.MeshStandardMaterial)) return;
+    object.receiveShadow = true;
+    if (!(object instanceof T.InstancedMesh) && object.position.y > .14) object.castShadow = true;
+  });
+  for (const cradle of [firstCradle, closingCradle]) cradle.traverse((object) => {
+    if (object instanceof T.Mesh && object.material instanceof T.MeshStandardMaterial) object.castShadow = true;
+  });
+  createLightShafts(scene, -22);
+  lighting.configure(tier);
 
   let position = 0;
   let target = 0;
@@ -112,7 +123,7 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
     uniforms.horizon.value.copy(a.mist).lerp(b.mist, weight);
     uniforms.sunTint.value.copy(a.sun).lerp(b.sun, weight);
     fog.color.copy(uniforms.horizon.value);
-    sun.color.copy(uniforms.sunTint.value);
+    lighting.update(look, uniforms.sunTint.value);
     const curtain = openTime === undefined ? Number(curtainsOpen) : T.MathUtils.smoothstep(now - openTime, 0, 1450);
     garden.update(now / 1000, motion ? curtain : Number(curtainsOpen), eye.z, motion, QUALITY[tier].particles);
     firstCradle.rotation.z = closingCradle.rotation.z = motion ? Math.sin(now / 990) * .033 : 0;
@@ -134,6 +145,7 @@ export async function createWorld(canvas: HTMLCanvasElement, art: string, reduce
       if (timestamp - probeStart > 1000) {
         tier = tierFromProbe((timestamp - probeStart) / probeFrames);
         renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY[tier].dpr));
+        lighting.configure(tier);
         size();
         probeStart = 0;
         if (new URLSearchParams(location.search).has('test')) console.info('[Rakesh 3D] tier:', tier);
