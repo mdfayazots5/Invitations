@@ -8,7 +8,9 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "check": "tsx scripts/admin-check.ts && tsx scripts/check.ts",
-    "profile": "tsx scripts/profile.ts"
+    "profile": "tsx scripts/profile.ts",
+    "og": "tsx scripts/og.ts",
+    "record": "tsx scripts/record.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

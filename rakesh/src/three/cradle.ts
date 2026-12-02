@@ -77,7 +77,7 @@ export function createCradle() {
   batchMeshes(rigid);
 
   function cushion(x: number, y: number, z: number, sx: number, sy: number, sz: number, folds: number) {
-    const geometry = new T.SphereGeometry(1, 24, 13);
+    const geometry = new T.SphereGeometry(1, 22, 12);
     const positions = geometry.attributes.position;
     for (let i = 0; i < positions.count; i++) {
       const px = positions.getX(i), py = positions.getY(i), pz = positions.getZ(i);

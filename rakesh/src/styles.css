@@ -253,7 +253,31 @@ body:not(.world-ready) .chapter {
 .world-ready .chapter { padding-top: max(75px, calc(env(safe-area-inset-top) + 61px)); }
 .world-ready .cover { padding-top: max(80px, calc(env(safe-area-inset-top) + 66px)); }
 .world-ready .chapter-copy, .world-ready .cover-copy { text-shadow: 0 1px 10px #fff8e9, 0 0 18px #fff1d3a0; }
+.world-ready .cover-date { position: relative; isolation: isolate; }
+.world-ready .cover-date::before {
+  content: '';
+  position: absolute;
+  inset: -12px -18px;
+  z-index: -1;
+  background: radial-gradient(ellipse, #fff2dafa 49%, #fff2dad1 64%, #fff2da00 77%);
+}
+.world-ready .closing .chapter-copy { position: relative; isolation: isolate; }
+.world-ready .closing .chapter-copy::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -24px -24px 12%;
+  background: radial-gradient(ellipse, #fff0dbf5 37%, #fff0dbd0 64%, #fff0db00 83%);
+  pointer-events: none;
+}
 .world-ready .liquid { text-shadow: none; }
+
+.video #app, .og #app { max-width: none; }
+.video .chapters { pointer-events: none; }
+.video .invite-nav, .video .chapter-nav, .video .cover-actions, .video .chapter-action, .video .music,
+.og .chapters, .og .invite-nav, .og .chapter-nav, .og .cover-copy, .og #app::before,
+.og.world-ready .cover { display: none; }
+.og:not(.world-ready) .cover .art-bay { width: 68%; max-width: 740px; max-height: 90svh; }
 
 .reveal-word { display: inline-block; }
 .reveal-copy:not(.is-shown) .reveal-word,

@@ -13,6 +13,8 @@ import {createPost} from './post';
 export type GardenWorld = Awaited<ReturnType<typeof createWorld>>;
 
 export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, onReady: (ready: boolean) => void) {
+  const params = new URLSearchParams(location.search);
+  const poster = params.has('og');
   const forced = requestedTier(location.search);
   let tier = forced ?? 'mid';
   const renderer = new T.WebGLRenderer({canvas, antialias: forced === 'high', powerPreference: 'high-performance', preserveDrawingBuffer: new URLSearchParams(location.search).has('autotest')});
@@ -75,6 +77,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   const eye = new T.Vector3();
   const look = new T.Vector3();
   let clock = (timestamp: number) => timestamp;
+  let manualClock = false;
   let rawTime = Number(document.timeline.currentTime ?? 0);
   let renderedFrames = 0;
   let averageFps = 0;
@@ -89,14 +92,14 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     renderer.setSize(width, height, false);
     post.size(QUALITY[tier].post, width, height);
     camera.aspect = width / height;
-    camera.fov = 59;
+    camera.fov = poster ? 33 : 59;
   }
 
   function draw(timestamp: number) {
     rawTime = timestamp;
     const now = clock(timestamp);
     if (!width || !height || contextLost) return;
-    const motion = !reduced.matches;
+    const motion = !reduced.matches && !poster;
     const elapsed = last ? now - last : 0;
     const dt = Math.min(elapsed, 65) / 1000;
     last = now;
@@ -105,6 +108,10 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     const pathProgress = position / lastStation;
     eyePath.getPoint(pathProgress, eye);
     lookPath.getPoint(pathProgress, look);
+    if (poster) {
+      eye.set(3.02, 2.78, CRADLE_Z + 7.1);
+      look.set(-.12, 1.58, CRADLE_Z);
+    }
     const steady = motion && position > .98 && Math.abs(target - position) < .035 && Math.abs(target - Math.round(target)) < .02;
     held = steady ? Math.min(1, held + dt / 8) : Math.max(0, held - dt * 2.5);
     if (held > 0) {
@@ -122,7 +129,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
     const weight = T.MathUtils.smoothstep(position - from, 0, 1);
     const a = stations[from];
     const b = stations[from + 1];
-    camera.setViewOffset(width, height, 0, -height * T.MathUtils.lerp(a.drop, b.drop, weight), width, height);
+    camera.setViewOffset(width, height, 0, poster ? -height * .035 : -height * T.MathUtils.lerp(a.drop, b.drop, weight), width, height);
     uniforms.zenith.value.copy(a.sky).lerp(b.sky, weight);
     uniforms.horizon.value.copy(a.mist).lerp(b.mist, weight);
     uniforms.sunTint.value.copy(a.sun).lerp(b.sun, weight);
@@ -164,7 +171,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   function loop(now: number) {
     frame = 0;
     draw(now);
-    if (!reduced.matches && !document.hidden && !contextLost) frame = requestAnimationFrame(loop);
+    if (!manualClock && !reduced.matches && !poster && !document.hidden && !contextLost) frame = requestAnimationFrame(loop);
   }
 
   function restart() {
@@ -178,7 +185,7 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   size();
   const observer = new ResizeObserver(() => {
     size();
-    if (reduced.matches) draw(Number(document.timeline.currentTime ?? rawTime));
+    if (reduced.matches || manualClock || poster) draw(Number(document.timeline.currentTime ?? rawTime));
   });
   observer.observe(canvas);
   document.addEventListener('visibilitychange', restart);
@@ -218,23 +225,26 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
   });
 
   return {
-    setClock(source: (timestamp: number) => number) {
+    setClock(source: (timestamp: number) => number, manual = false) {
       clock = source;
+      manualClock = manual;
       last = 0;
     },
     info: () => ({tier, fps: averageFps, calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, cradleTriangles: cradle.triangles(), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures}),
-    follow(progress: number, jump = false) {
+    follow(progress: number, jump = false, hold?: number) {
       target = T.MathUtils.clamp(progress, 0, lastStation);
       if (jump) position = target;
+      if (hold !== undefined) held = hold;
       if (!frame || jump) restart();
     },
-    open(animate: boolean) {
+    open(animate: boolean, start = clock(rawTime)) {
       curtainsOpen = true;
-      openTime = animate ? clock(rawTime) : undefined;
-      if (animate) {
+      openTime = animate ? start : undefined;
+      if (animate && !manualClock) {
         probeFrames = 0;
         probeStart = rawTime;
       }
     },
+    close() { curtainsOpen = false; openTime = undefined; },
   };
 }

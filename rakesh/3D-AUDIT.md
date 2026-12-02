@@ -1,4 +1,4 @@
-﻿# Rakesh 3D audit
+# Rakesh 3D audit
 
 ## Phase 0 baseline
 
@@ -25,3 +25,40 @@ The baseline screenshots are in `qa/baseline-*.png`.
 8. Layer the portico, arch and a distant roofline in mist.
 9. Keep the upper frame readable with a small sky veil.
 10. Reserve drifting petals, dust and glints for the chapters that need them.
+
+## Final geometry and render profile
+
+The production 3D chunk is 558,378 bytes minified and 144,365 bytes gzipped in `npm run profile`. The single cradle uses 24,732 triangles. The profile used Chromium with SwiftShader, a 390 × 844 viewport at device-pixel ratio 1, and 4× CPU throttling. Each chapter was sampled for three seconds. Draw calls and triangles include the configured shadow and post passes.
+
+| Chapter | Baseline calls / triangles | Low calls / triangles | Mid calls / triangles | High calls / triangles |
+|---|---:|---:|---:|---:|
+| Welcome | 418 / 442,626 | 46 / 101,994 | 63 / 127,706 | 63 / 127,588 |
+| Family | 280 / 387,566 | 47 / 102,786 | 64 / 128,498 | 69 / 128,512 |
+| Event | 208 / 368,382 | 51 / 104,106 | 72 / 129,830 | 69 / 129,820 |
+| Closing | 138 / 221,310 | 48 / 101,994 | 66 / 128,642 | 66 / 127,708 |
+
+| Tier | Software FPS | Measured JavaScript heap |
+|---|---:|---:|
+| Low | 5–6 | 7.0–10.3 MiB |
+| Mid | 4 | 7.2–10.6 MiB |
+| High | 2 | 7.4–10.3 MiB |
+
+The geometry, draw-call, and compressed-bundle limits pass. The software-rendered run fell below the 30–60 FPS target. A mid-range Android run is still needed to establish hardware frame rates. The baseline was measured without CPU throttling, so its FPS is recorded separately from the final profile. The raw report is `qa/performance.json`.
+
+## Phone screenshot review
+
+| Shot | What the 390 × 844 capture shows |
+|---|---|
+| Cover | Peach cloth folds, a floral entrance, and a clear date line over a localized light gradient. The closed curtain occupies most of the lower frame. |
+| Welcome | The cradle is fully visible below the text, with a soft shadow under the rocker and a cream swaddle visible behind the front rail. Petals remain stylized at close range. |
+| Family | The camera moves to a second side of the same cradle. The toran and layers of pillars establish depth while the blessings and family names sit above them. |
+| Event | The raised view shows the stepped mandapam, stone path, lamps, and kolam. The broader shot deliberately makes the cradle smaller. |
+| Closing | The camera returns to the cradle under warmer light. The closing line has its own faint backing so it stays legible over the changing sky. |
+
+The Chrome test captures cover, welcome, family, event, and closing in 3D. It also checks the illustrated fallback at 360, 390, and 430 px, the word reveal, swipe and link navigation, and the reduced-motion flow. The local Admin test lists Rakesh, saves a timing draft, uploads MP3 bytes, and verifies the dry-run change list for the `Rakesh` branch.
+
+The minimum screenshot contrast was 4.93:1 for body text and 5.54:1 for large text. The invitation names, date, time, venue, and closing copy match the baseline. The only new strings in `invite.config.ts` are the accessible music-control labels.
+
+## Release
+
+`public/og-image.png` contains a 1200 × 630 cradle view. The MP4 recorder advances the same camera and word reveal with a fixed clock, then adds the configured song with its start, volume, and fade settings. Local recordings are excluded from Git. Rakesh is registered in Admin with the temporary track and a pending Netlify site URL.

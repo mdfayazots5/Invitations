@@ -2,12 +2,14 @@ import {defineConfig, type Plugin} from 'vite';
 import {C} from './src/invite.config.ts';
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const ogImage = process.env.URL ? new URL('og-image.png', process.env.URL).href : '/og-image.png';
 
 const inviteMeta = (): Plugin => ({
   name: 'invite-meta',
   transformIndexHtml: (html) => html
     .replace(/%TITLE%/g, escape(C.title))
-    .replace(/%OG_DESCRIPTION%/g, escape(C.description)),
+    .replace(/%OG_DESCRIPTION%/g, escape(C.description))
+    .replace(/%OG_IMAGE%/g, escape(ogImage)),
 });
 
 const versionFile = (): Plugin => ({

@@ -4,6 +4,7 @@ import {holdOf, OPENING, SETTINGS} from './settings';
 import type {GardenWorld} from './three/world';
 import {prepareReveal} from './reveal';
 import {createMusic} from './music';
+import type {VideoCapture} from './capture';
 
 const art = `${import.meta.env.BASE_URL}art/`;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,6 +12,10 @@ const app = document.querySelector<HTMLElement>('#app')!;
 const {event} = C;
 const params = new URLSearchParams(location.search);
 const testing = TEST_MODE && (params.has('test') || params.has('autotest'));
+const video = params.has('video');
+const poster = params.has('og');
+document.body.classList.toggle('video', video);
+document.body.classList.toggle('og', poster);
 const flourish = `<span class="flourish" aria-hidden="true">❦</span>`;
 const artBay = () => `<div class="art-bay" aria-hidden="true"><div class="art-halo"></div><img class="cradle-art" src="${art}cradle.webp" alt="" width="900" height="650"></div>`;
 const date = `<time datetime="${event.iso}"><span>${event.day}</span><strong>${event.date}</strong><span>${event.time}</span></time>`;
@@ -99,7 +104,7 @@ const coverCopy = cover.querySelector<HTMLElement>('.cover-copy')!;
 const chapterNav = app.querySelector<HTMLElement>('.chapter-nav')!;
 const chapterLinks = Array.from(chapterNav.querySelectorAll('a'));
 const canvas = app.querySelector<HTMLCanvasElement>('#world')!;
-const music = createMusic(app, SETTINGS.music.enabled && !params.has('video') && !params.has('og'));
+const music = createMusic(app, SETTINGS.music.enabled && !video && !poster);
 let active = 0;
 let timer = 0;
 let scrollFrame = 0;
@@ -136,12 +141,42 @@ if (!params.has('nowebgl')) {
     .then((value) => {
       world = value;
       if (testing) Object.assign(window, {__world: world});
+      if (video || poster) { startRelease(value); return; }
       if (opened) world.open(window.performance.now() < curtainUntil);
       followWorld(true);
     })
-    .catch(() => canvas.remove());
+    .catch(() => { canvas.remove(); startRelease(); });
 } else {
   canvas.remove();
+  startRelease();
+}
+
+function startRelease(scene?: GardenWorld) {
+  if (poster) {
+    if (scene) {
+      scene.setClock(() => 0, true);
+      scene.open(false);
+      scene.follow(1, true);
+    }
+    document.body.dataset.posterReady = scene ? 'webgl' : 'fallback';
+    return;
+  }
+  if (!video) return;
+  void import('./capture').then(({createVideo}) => {
+    const capture = createVideo({chapters, cover, coverCopy, pages, copies: chapterCopy, setActive}, scene);
+    if (params.has('capture')) {
+      Object.assign(window, {__capture: capture satisfies VideoCapture});
+      return;
+    }
+    let start: number | undefined;
+    const play = (now: number) => {
+      start ??= now;
+      const elapsed = now - start;
+      capture.frame(elapsed);
+      if (elapsed < capture.duration) requestAnimationFrame(play);
+    };
+    requestAnimationFrame(play);
+  });
 }
 
 function followWorld(jump = false) {
@@ -300,10 +335,13 @@ app.addEventListener('click', (e) => {
   if (e.detail > 0 && lastDotTap?.link === link && performance.now() - lastDotTap.time < 400) return;
   followLink(link);
 });
-window.addEventListener('hashchange', followHash);
-followHash();
+if (!video && !poster) {
+  window.addEventListener('hashchange', followHash);
+  followHash();
+}
 
 chapters.addEventListener('scroll', () => {
+  if (video || poster) return;
   if (!reduced.matches) followWorld();
   if (glideFrame || drag?.moved) return;
   cancelAnimationFrame(scrollFrame);
