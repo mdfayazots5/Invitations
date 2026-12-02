@@ -10,6 +10,7 @@ Each Netlify site deploys one branch, and the branch decides which folder gets b
 | `Muskan`       | `muskan/`       | https://muskaninvitation.netlify.app/  | Bride's family invite, Nikah & Valima (rose & gold, 3D sky) |
 | `MuskanKhanam` | `muskankhanam/` | https://muskankhanam.netlify.app/ | Bride's family invite, redesign: red curtain & palace hall |
 | `Muskanone`    | `muskanone/`    | https://fminvitation.netlify.app/ | Groom's family invite, pastel-sky storybook (built from `muskanone/DESIGN-BRIEF.md`) |
+| `Rakesh`       | `rakesh/`      | Local preview | Mobile naming ceremony invitation in a continuous 3D garden |
 | `Admin`        | `admin/`        | https://invitationsadmin.netlify.app/ | Password-protected admin: auto-scroll timings and music for every invite |
 | `main`         | all             | none                                  | Where you work. Pushed to every branch above. |
 
@@ -25,7 +26,7 @@ git checkout main
 # edit files inside ONE person's folder, e.g. muskankhanam/
 cd muskankhanam && npm install && npm run build && npm run check && cd ..
 git add -A && git commit -m "MuskanKhanam: ..."
-bash scripts/push-all.sh     # pushes main to main, Fayaz, FayazMD, Muskan, MuskanKhanam
+bash scripts/push-all.sh     # pushes main to all invitation branches and Admin
 ```
 Every branch gets the same commit. Only the site whose folder changed rebuilds: `scripts/netlify-ignore.sh` skips the others.
 

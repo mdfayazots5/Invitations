@@ -1,0 +1,9 @@
+{
+  "autoAdvance": true,
+  "glideMs": 950,
+  "pages": [
+    {"id": "welcome", "holdMs": 6800},
+    {"id": "family", "holdMs": 7800},
+    {"id": "event", "holdMs": 10000}
+  ]
+}

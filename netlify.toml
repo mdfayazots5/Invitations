@@ -7,6 +7,7 @@
 #   Muskan        muskan/         muskaninvitation
 #   MuskanKhanam  muskankhanam/   muskankhanam
 #   Muskanone     muskanone/      fminvitation
+#   Rakesh        rakesh/         local preview
 #   Admin         admin/          invitationsadmin (timings & music for every invite, password protected)
 #
 # Leave "Base directory" empty in each site's Netlify settings so this file is read.
@@ -39,6 +40,10 @@
 [context.Muskanone]
   command = "cd muskanone && npm ci && npm run build"
   publish = "muskanone/dist"
+
+[context.Rakesh]
+  command = "cd rakesh && npm ci && npm run build"
+  publish = "rakesh/dist"
 
 [context.Admin]
   command = "cd admin && npm ci && npm run build"
