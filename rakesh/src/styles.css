@@ -63,6 +63,7 @@ h1, h2, p { margin: 0; }
 }
 .flowers-top { top: -9px; left: -13px; }
 .flowers-bottom { bottom: -12px; right: -12px; transform: rotate(180deg); width: min(29%, 135px); }
+.world-ready .flowers { display: none; }
 
 .invite-nav {
   position: absolute;
