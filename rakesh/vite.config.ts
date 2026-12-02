@@ -2,7 +2,7 @@ import {defineConfig, type Plugin} from 'vite';
 import {C} from './src/invite.config.ts';
 
 const escape = (text: string) => text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
-const ogImage = process.env.URL ? new URL('og-image.png', process.env.URL).href : '/og-image.png';
+const ogImage = process.env.URL ? new URL('og-image.jpg', process.env.URL).href : '/og-image.jpg';
 
 const inviteMeta = (): Plugin => ({
   name: 'invite-meta',

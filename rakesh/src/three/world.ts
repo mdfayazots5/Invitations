@@ -141,9 +141,9 @@ export function createWorld(canvas: HTMLCanvasElement, reduced: MediaQueryList, 
       look.set(-.12, 1.63, EVENT_CRADLE_Z);
     }
     const steady = motion && position > .98 && Math.abs(target - position) < .035 && Math.abs(target - Math.round(target)) < .02;
-    held = steady ? Math.min(1, held + dt / 8) : Math.max(0, held - dt * 2.5);
+    held = steady ? Math.min(1, held + dt / 2.5) : Math.max(0, held - dt * 2.5);
     if (held > 0) {
-      eye.lerp(look, .03 * held);
+      eye.lerp(look, .045 * held);
       const angle = Math.sin(now / 3300) * T.MathUtils.degToRad(1.5) * held;
       const x = eye.x - look.x, z = eye.z - look.z;
       eye.x = look.x + x * Math.cos(angle) - z * Math.sin(angle);

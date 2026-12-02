@@ -2,13 +2,13 @@
   "autoAdvance": true,
   "scratchDelayMs": 0,
   "startDelayMs": 0,
-  "glideMs": 3000,
+  "glideMs": 2200,
   "defaultHoldMs": 6800,
   "replayHeroHoldMs": 6800,
   "pages": [
-    {"id": "welcome", "label": "Cover & cradle", "holdMs": 6800},
-    {"id": "family", "label": "Family invitation", "holdMs": 7800},
-    {"id": "event", "label": "Event details", "holdMs": 10000},
+    {"id": "welcome", "label": "Cover & cradle", "holdMs": 3800},
+    {"id": "family", "label": "Family invitation", "holdMs": 7000},
+    {"id": "event", "label": "Event details", "holdMs": 8000},
     {"id": "closing", "label": "Closing message", "holdMs": 6000}
   ],
   "music": {

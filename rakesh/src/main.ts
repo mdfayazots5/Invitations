@@ -35,8 +35,8 @@ app.innerHTML = `
         <h2 id="family-title">${C.blessing}</h2>
         <p class="invite-line">${C.invitation}</p>
         <p class="script family-occasion">${C.occasion}</p>
-        <p class="eyebrow">${C.child}</p>
-        <video class="family-video grandparents" src="${import.meta.env.BASE_URL}welcome-video.mp4" muted loop playsinline preload="auto" aria-label="A welcome from the grandparents"></video>
+        <p class="eyebrow">${C.grandson}</p>
+        <video class="family-video grandparents" src="${import.meta.env.BASE_URL}welcome-video.mp4" poster="${import.meta.env.BASE_URL}welcome-poster.jpg" muted loop playsinline preload="auto" aria-label="A welcome from the grandparents"></video>
       </div>
       ${artBay()}
     </section>
@@ -54,8 +54,9 @@ app.innerHTML = `
         ${flourish}
         <h2 class="script" id="closing-title">With love</h2>
         <p class="closing-line">${C.closing}</p>
-        <p class="eyebrow">${C.hosts}</p>
-        <video class="family-video parents" src="${import.meta.env.BASE_URL}family-video.mp4" muted loop playsinline preload="metadata" aria-label="A video blessing from our family"></video>
+        <p class="signoff">With love, ${C.hosts} and family</p>
+        ${C.phone ? `<p class="eyebrow"><a href="tel:${C.phone.replace(/[^+\d]/g, '')}">For details: ${C.phone}</a></p>` : ''}
+        <video class="family-video parents" src="${import.meta.env.BASE_URL}family-video.mp4" poster="${import.meta.env.BASE_URL}family-poster.jpg" muted loop playsinline preload="metadata" aria-label="A video blessing from our family"></video>
       </div>
       ${artBay()}
     </section>
@@ -63,9 +64,9 @@ app.innerHTML = `
   <section class="cover" aria-labelledby="cover-title">
     <div class="cover-copy">
       ${flourish}
-      <p class="eyebrow">${C.blessing}</p>
       <h1 class="script" id="cover-title">${C.occasion}</h1>
       <p class="cover-child">${C.child}</p>
+      <p class="cover-relation">${C.relation.map((line) => `<span>${line}</span>`).join('')}</p>
       <div class="cover-rule" aria-hidden="true"></div>
       <p class="cover-date">${event.date} <span aria-hidden="true">·</span> ${event.time}</p>
       <div class="cover-actions">
@@ -124,9 +125,10 @@ if (!params.has('nowebgl')) {
       if (opened) world.open(window.performance.now() < curtainUntil);
       followWorld(true);
     })
-    .catch(() => { canvas.remove(); startRelease(); });
+    .catch(() => { canvas.remove(); document.body.classList.add('no-webgl'); startRelease(); });
 } else {
   canvas.remove();
+  document.body.classList.add('no-webgl');
   startRelease();
 }
 
@@ -295,6 +297,8 @@ function open(index: number, withAnimation: boolean) {
   schedule(true, animate ? OPENING.duration : 0);
   cover.classList.add(animate ? 'opening' : 'dismissed');
   if (animate) {
+    // While the curtain opens, the first page's text stays hidden (see .travelling in styles.css).
+    chapters.classList.add('travelling');
     const travel = () => {
       if (!curtainUntil) return;
       followWorld();
@@ -304,6 +308,7 @@ function open(index: number, withAnimation: boolean) {
     window.setTimeout(() => {
       curtainUntil = 0;
       cover.classList.add('dismissed');
+      chapters.classList.remove('travelling');
       followWorld();
     }, OPENING.duration);
   }
@@ -327,6 +332,11 @@ function followHash() {
 }
 
 if (!video && !poster) {
+  // A leftover #address from an earlier visit must not skip the cover: the guest always starts at the cover.
+  // (Tests and recordings keep their address, so they can open a page directly.)
+  if (!params.has('test') && !params.has('autotest') && !params.has('nowebgl')) {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   window.addEventListener('hashchange', followHash);
   followHash();
 }

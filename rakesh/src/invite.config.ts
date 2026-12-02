@@ -3,12 +3,16 @@ export const SHOW_BABY_FACE = true;
 
 export const C = {
   title: 'Naming Ceremony | Smt. Laxmi & Sri Janardhan',
-  description: 'Smt. Laxmi & Sri Janardhan invite you to the naming ceremony of our little prince on 10 December 2026.',
-  blessing: 'Smt. Laxmi & Sri Janardhan',
+  description: 'Naming Ceremony · Thursday 10 December 2026, 4:00 PM · Ibrahimpatnam Village',
+  blessing: 'Smt. Laxmi & Sri Janardhan',
   hosts: 'Sunitha & Srihari',
   occasion: 'Naming Ceremony',
   child: 'of our little prince',
-  invitation: 'Joyfully invite you to the',
+  grandson: 'of our grandson',
+  relation: ['Son of Sunitha & Srihari', 'Grandson of Smt. Laxmi & Sri Janardhan'],
+  invitation: 'with joy, invite you and your family to the',
+  /** Phone for the closing page. Left empty until it is known: the line is hidden while empty. */
+  phone: '' as string,
   event: {
     day: 'Thursday',
     date: '10 December 2026',
