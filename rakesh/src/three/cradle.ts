@@ -91,17 +91,33 @@ export function createCradle() {
   cushion(.61, .855, -.07, .44, .12, .29, .009).rotation.y = -.27;
   const swaddle = cushion(-.24, .955, .035, .79, .225, .31, .016);
   swaddle.rotation.set(.13, -.15, .09);
-  const cap = cushion(.55, 1.025, -.053, .265, .199, .227, .009);
-  cap.rotation.z = -.16;
   if (SHOW_BABY_FACE) {
-    const skin = new T.MeshStandardMaterial({color: 0xb87a57, roughness: .86});
-    const head = add(new T.SphereGeometry(.18, 14, 9), skin, .62, 1.035, .084, group);
-    head.scale.set(1, .81, .48);
-    const eyes = new T.MeshStandardMaterial({color: 0x493429, roughness: .83});
-    for (const x of [.566, .663]) {
-      const closed = new T.CatmullRomCurve3([vec(x - .02, 1.06, .167), vec(x, 1.054, .172), vec(x + .021, 1.061, .167)]);
-      add(new T.TubeGeometry(closed, 6, .004, 4, false), eyes, 0, 0, 0, group);
+    const head = new T.Group();
+    head.position.set(.61, 1.145, .145);
+    head.rotation.set(-.38, -.12, -.45);
+    group.add(head);
+    const skin = new T.MeshStandardMaterial({color: 0xc58a65, roughness: .79});
+    const hair = new T.MeshStandardMaterial({color: 0x33221a, roughness: .9});
+    const eyelid = new T.MeshStandardMaterial({color: 0x573327, roughness: .85});
+    const lips = new T.MeshStandardMaterial({color: 0x995747, roughness: .86});
+    const oval = (material: T.Material, x: number, y: number, z: number, width: number, height: number, depth: number, segments = 8, rings = 5) => {
+      const part = add(new T.SphereGeometry(1, segments, rings), material, x, y, z, head);
+      part.scale.set(width, height, depth);
+    };
+    oval(hair, 0, .039, -.051, .218, .209, .168, 14, 8);
+    oval(skin, 0, -.015, .018, .204, .183, .160, 18, 10);
+    for (const side of [-1, 1]) {
+      oval(skin, side * .193, -.037, .017, .038, .054, .029);
+      const x = side * .085;
+      const closed = new T.CatmullRomCurve3([vec(x - .036, -.018, .156), vec(x, -.031, .168), vec(x + .036, -.020, .156)]);
+      add(new T.TubeGeometry(closed, 5, .007, 4, false), eyelid, 0, 0, 0, head);
     }
+    oval(skin, 0, -.055, .174, .028, .027, .026);
+    const mouth = new T.CatmullRomCurve3([vec(-.025, -.098, .154), vec(0, -.104, .160), vec(.025, -.098, .154)]);
+    add(new T.TubeGeometry(mouth, 5, .005, 4, false), lips, 0, 0, 0, head);
+    batchMeshes(head);
+  } else {
+    cushion(.55, 1.025, -.053, .265, .199, .227, .009).rotation.z = -.16;
   }
 
   const garland = new T.Group();
@@ -109,7 +125,7 @@ export function createCradle() {
   const blooms: Plant[] = [];
   const sprigs: Plant[] = [];
   const colors = [0xe98219, 0xffb033, 0xf7d678, 0xffeac0].map((color) => new T.Color(color));
-  for (const [z, height, sag, count] of [[.646, 1.27, .34, 22], [.71, 1.20, .67, 20], [-.59, 1.40, .16, 13]]) {
+  for (const [z, height, sag, count] of [[.646, 1.27, .34, 22], [.71, 1.20, .67, 20], [-.59, 1.40, .16, 9]]) {
     const path = new T.CatmullRomCurve3(Array.from({length: 15}, (_, i) => {
       const t = i / 7 - 1;
       return vec(t * 1.38, height - sag * (Math.cosh(1) - Math.cosh(t)) / (Math.cosh(1) - 1), z);

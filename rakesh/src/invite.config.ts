@@ -1,5 +1,5 @@
 export const TEST_MODE = true;
-export const SHOW_BABY_FACE = false;
+export const SHOW_BABY_FACE = true;
 
 export const C = {
   title: 'Naming Ceremony | Sunitha & Srihari',

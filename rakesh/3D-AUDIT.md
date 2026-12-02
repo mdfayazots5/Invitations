@@ -62,3 +62,7 @@ The minimum screenshot contrast was 4.93:1 for body text and 5.54:1 for large te
 ## Release
 
 `public/og-image.png` contains a 1200 × 630 cradle view. The MP4 recorder advances the same camera and word reveal with a fixed clock, then adds the configured song with its start, volume, and fade settings. Local recordings are excluded from Git. Rakesh is registered in Admin with the temporary track and a pending Netlify site URL.
+
+## Cradle visibility follow-up
+
+The faceless swaddle in the original profile read as bedding in the phone view. The cradle now shows a sleeping baby with a modeled face and dark hair by default. The face is angled toward the guest and sits above the front garland. A follow-up Chromium capture at 390 × 844 measured 24,552 cradle triangles, within the original 25,000-triangle limit.
