@@ -61,6 +61,12 @@ app.innerHTML = `
       ${artBay()}
     </section>
   </main>
+  <nav class="chapter-nav" aria-label="Invitation sections" inert>
+    <a href="#welcome" aria-label="Cradle reveal"></a>
+    <a href="#family" aria-label="Family invitation"></a>
+    <a href="#event" aria-label="Event details"></a>
+    <a href="#closing" aria-label="Closing message"></a>
+  </nav>
   <section class="cover" aria-labelledby="cover-title">
     <div class="cover-copy">
       ${flourish}
@@ -84,6 +90,9 @@ const chapters = app.querySelector<HTMLElement>('.chapters')!;
 const pages = Array.from(chapters.querySelectorAll<HTMLElement>('.chapter'));
 // The one video on each page (the grandparents' welcome on Family, the parents' video on Closing).
 const pageVideos = pages.map((page) => page.querySelector<HTMLVideoElement>('video'));
+// Small page dots on the right: they show which page you are on, and tapping one opens that page.
+const chapterNav = app.querySelector<HTMLElement>('.chapter-nav')!;
+const chapterLinks = Array.from(chapterNav.querySelectorAll('a'));
 const canvas = app.querySelector<HTMLCanvasElement>('#world')!;
 const music = createMusic(app, SETTINGS.music.enabled && !video && !poster);
 let active = 0;
@@ -242,6 +251,10 @@ function playVideoOn(index: number) {
 
 function setActive(index: number) {
   active = index;
+  chapterLinks.forEach((link, page) => {
+    if (page === index) link.setAttribute('aria-current', 'step');
+    else link.removeAttribute('aria-current');
+  });
   playVideoOn(index);
 }
 
@@ -291,6 +304,7 @@ function open(index: number, withAnimation: boolean) {
   curtainUntil = animate ? performance.now() + OPENING.cameraDelay : 0;
   cover.inert = true;
   chapters.inert = false;
+  chapterNav.inert = false;
   music.show();
   world?.open(animate);
   goTo(index, true, true);
