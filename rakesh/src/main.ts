@@ -36,7 +36,7 @@ app.innerHTML = `
         <p class="invite-line">${C.invitation}</p>
         <p class="script family-occasion">${C.occasion}</p>
         <p class="eyebrow">${C.grandson}</p>
-        <img class="family-photo grandparents" src="${import.meta.env.BASE_URL}grandparents-photo.jpg" width="760" height="570" decoding="async" alt="Grandparents, Smt. Laxmi and Sri Janardhan">
+        <img class="family-photo grandparents" src="${import.meta.env.BASE_URL}grandparents-photo.jpg" width="1200" height="800" decoding="async" alt="Grandparents, Smt. Laxmi and Sri Janardhan">
       </div>
       ${artBay()}
     </section>

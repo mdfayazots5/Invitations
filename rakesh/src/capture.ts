@@ -33,6 +33,8 @@ export function createVideo({chapters, cover, pages, setActive}: Elements, world
     const coverGone = sinceOpen >= OPENING.duration;
     cover.classList.toggle('dismissed', coverGone);
     cover.style.opacity = String(1 - ease(clamp(sinceOpen / OPENING.duration)));
+    // The first page waits under the cover; otherwise its title shows through while the cover fades (a doubled title).
+    chapters.style.visibility = coverGone ? '' : 'hidden';
 
     const passed = starts.reduce((last, start, index) => time >= start ? index : last, -1);
     const index = Math.max(0, passed);
