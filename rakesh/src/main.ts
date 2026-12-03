@@ -36,7 +36,7 @@ app.innerHTML = `
         <p class="invite-line">${C.invitation}</p>
         <p class="script family-occasion">${C.occasion}</p>
         <p class="eyebrow">${C.grandson}</p>
-        <video class="family-video grandparents" src="${import.meta.env.BASE_URL}welcome-video.mp4" poster="${import.meta.env.BASE_URL}welcome-poster.jpg" muted loop playsinline preload="auto" aria-label="A welcome from the grandparents"></video>
+        <img class="family-photo grandparents" src="${import.meta.env.BASE_URL}grandparents-photo.jpg" width="760" height="570" decoding="async" alt="Grandparents, Smt. Laxmi and Sri Janardhan">
       </div>
       ${artBay()}
     </section>
@@ -56,7 +56,7 @@ app.innerHTML = `
         <p class="closing-line">${C.closing}</p>
         <p class="signoff">With love, ${C.hosts} and family</p>
         ${C.phone ? `<p class="eyebrow"><a href="tel:${C.phone.replace(/[^+\d]/g, '')}">For details: ${C.phone}</a></p>` : ''}
-        <video class="family-video parents" src="${import.meta.env.BASE_URL}family-video.mp4" poster="${import.meta.env.BASE_URL}family-poster.jpg" muted loop playsinline preload="metadata" aria-label="A video blessing from our family"></video>
+        <img class="family-photo parents" src="${import.meta.env.BASE_URL}family-photo.jpg" width="1200" height="800" decoding="async" alt="The parents with their baby son">
       </div>
       ${artBay()}
     </section>
@@ -88,8 +88,6 @@ app.innerHTML = `
 const cover = app.querySelector<HTMLElement>('.cover')!;
 const chapters = app.querySelector<HTMLElement>('.chapters')!;
 const pages = Array.from(chapters.querySelectorAll<HTMLElement>('.chapter'));
-// The one video on each page (the grandparents' welcome on Family, the parents' video on Closing).
-const pageVideos = pages.map((page) => page.querySelector<HTMLVideoElement>('video'));
 // Small page dots on the right: they show which page you are on, and tapping one opens that page.
 const chapterNav = app.querySelector<HTMLElement>('.chapter-nav')!;
 const chapterLinks = Array.from(chapterNav.querySelectorAll('a'));
@@ -105,9 +103,6 @@ let world: GardenWorld | undefined;
 let curtainUntil = 0;
 let drag: {x: number; y: number; top: number; page: number; time: number; touch: boolean; moved: boolean} | undefined;
 let suppressClickUntil = 0;
-
-// Reduced motion: no autoplay, so the guest gets the native controls to press play.
-for (const clip of pageVideos) if (clip) clip.controls = reduced.matches;
 
 function syncSwipeMode() {
   const fillsScreen = pages.every((page) => page.offsetHeight <= chapters.clientHeight + 2);
@@ -224,38 +219,12 @@ function manual() {
   }
 }
 
-// Only the video on the page you are looking at plays; it starts from the beginning each time you arrive.
-// Phones only allow sound after a tap: the guest has tapped "Tap to open" by then, so sound is tried first.
-function playVideoOn(index: number) {
-  if (video || poster || reduced.matches) return;
-  // The parents' clip is the large one: start loading it when the event page arrives, so it is ready for the closing page.
-  const last = pageVideos.at(-1);
-  if (index >= 2 && last && last.preload !== 'auto') {
-    last.preload = 'auto';
-    last.load();
-  }
-  pageVideos.forEach((clip, page) => {
-    if (!clip) return;
-    if (page !== index) {
-      clip.pause();
-      return;
-    }
-    clip.currentTime = 0;
-    clip.muted = !navigator.userActivation?.hasBeenActive;
-    void clip.play().catch(() => {
-      clip.muted = true;
-      void clip.play().catch(() => undefined);
-    });
-  });
-}
-
 function setActive(index: number) {
   active = index;
   chapterLinks.forEach((link, page) => {
     if (page === index) link.setAttribute('aria-current', 'step');
     else link.removeAttribute('aria-current');
   });
-  playVideoOn(index);
 }
 
 function goTo(index: number, focus: boolean, instant = reduced.matches) {

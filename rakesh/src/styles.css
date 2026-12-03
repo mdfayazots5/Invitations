@@ -263,16 +263,17 @@ body:not(.world-ready) .chapter {
 /* Text fades out while the camera travels to the next place, and fades in on arrival. */
 .world-ready .chapter-copy { transition: opacity .55s ease .15s; }
 .world-ready .chapters.travelling .chapter-copy { opacity: 0; transition-duration: .3s; transition-delay: 0s; }
-/* Big and centred on the page. The clips are 16:9; a 4:3 box crops them with object-fit so faces stay in frame. */
-.family-video {
+/* Big and centred on the page. The photos are cropped to a 4:3 box with object-fit so faces stay in frame. */
+.family-photo {
   display: block; width: min(94vw, 420px); aspect-ratio: 4 / 3; height: auto; object-fit: cover;
   margin: .7rem 0 0 50%; transform: translateX(-50%); border-radius: 14px; background: #2a1f1a; box-shadow: 0 8px 24px #3a20104d;
-  /* Guard: in headless screenshots a cream block was left under the video. Untested on a phone. */
+  /* Guard: in headless screenshots a cream block was left under the photo. Untested on a phone. */
   opacity: .999;
 }
-.family-video.grandparents { margin-top: .6rem; }
+.family-photo.grandparents { margin-top: .6rem; object-position: 50% 30%; }
+.family-photo.parents { object-position: 50% 28%; }
 @media (max-height: 700px) {
-  .family-video { width: min(80vw, 320px); }
+  .family-photo { width: min(80vw, 320px); }
 }
 /* A heading that the page focuses when it opens (by address) should not show a box around the title. */
 [tabindex='-1']:focus, [tabindex='-1']:focus-visible { outline: none; }

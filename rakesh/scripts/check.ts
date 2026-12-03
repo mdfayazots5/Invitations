@@ -110,8 +110,8 @@ try {
     assert.equal(await page.locator('.venue strong').textContent(), C.event.village);
     await checkLayout(page, '#event');
     await goToChapter(page, 'closing');
-    assert.equal(await page.locator('#closing video.family-video').count(), 1);
-    assert.equal(await page.locator('#family video.family-video').count(), 1);
+    assert.equal(await page.locator('#closing img.family-photo').count(), 1);
+    assert.equal(await page.locator('#family img.family-photo').count(), 1);
     assert.equal(await page.locator('canvas').count(), 0);
     assert.deepEqual(errors, []);
     console.log(`Passed ${viewport.width}px layout, reduced motion, navigation, and illustrated fallback`);
