@@ -22,7 +22,7 @@ concurrency:
 jobs:
   remux:
     # Only the Admin deploy commit starts it, or a manual run.
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Video: remux')
+    if: "github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Video: remux')"
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
