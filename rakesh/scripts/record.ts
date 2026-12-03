@@ -1,5 +1,5 @@
-import {spawn} from 'node:child_process';
-import {mkdir} from 'node:fs/promises';
+import {execSync, spawn} from 'node:child_process';
+import {mkdir, stat} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -7,14 +7,22 @@ import {captureWithBrowser} from './capture-browser.ts';
 import {COVER_HOLD_MS, type VideoCapture} from '../src/capture.ts';
 import {SETTINGS} from '../src/settings.ts';
 
+// Default: 1080 × 1920 at 30 fps (the same size as the other invitations). The page is laid out at 360 × 640 and
+// rendered at 3× so the 3D scene stays sharp. --quick is a small 360 × 640 preview; --sample is a 7 s check.
 const sample = process.argv.includes('--sample');
 const quick = sample || process.argv.includes('--quick');
-const viewport = quick ? {width: 360, height: 640} : {width: 540, height: 960};
-const fps = sample ? 12 : 24;
+const noBuild = process.argv.includes('--no-build');
+const viewport = {width: 360, height: 640};
+const scale = quick ? 1 : 3;
+const fps = sample ? 12 : quick ? 24 : 30;
 const path = sample ? 'qa/recording-sample.mp4' : 'recordings/rakesh-naming-ceremony.mp4';
+const MAX_MB = 25;
 await mkdir(dirname(path), {recursive: true});
 
-await captureWithBrowser(viewport, async (page, url) => {
+// Settings (timings and song) are baked into dist/ at build time, so rebuild first. This stops a stale recording.
+if (!noBuild) execSync('npm run build', {stdio: 'inherit'});
+
+await captureWithBrowser(viewport, scale, async (page, url) => {
   await page.goto(`${url}?video&capture&q=${quick ? 'low' : 'mid'}`);
   await page.waitForFunction(() => '__capture' in window && document.body.classList.contains('world-ready'));
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -51,4 +59,6 @@ await captureWithBrowser(viewport, async (page, url) => {
     if (ffmpeg.exitCode === null) ffmpeg.kill();
   }
 });
-console.log(`Wrote ${path} (${viewport.width} × ${viewport.height}, ${fps} fps)`);
+const mb = (await stat(path)).size / 1024 / 1024;
+console.log(`Wrote ${path} (${viewport.width * scale} × ${viewport.height * scale}, ${fps} fps, ${mb.toFixed(1)} MB)`);
+if (mb > MAX_MB) console.warn(`Warning: ${mb.toFixed(1)} MB is over ${MAX_MB} MB. Shorten the timings or raise -crf in this script.`);

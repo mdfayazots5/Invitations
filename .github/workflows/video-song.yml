@@ -1,0 +1,68 @@
+# Puts a new song into an invitation's video after an Admin deploy ("Also change the video song").
+# The Admin deploy commit carries the line "Video: remux <folder>". This workflow swaps the audio on the
+# existing MP4 (the picture is copied, not re-rendered), commits it to main and fast-forwards every branch.
+name: Video song
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      folder:
+        description: 'Invitation folder to re-mux, for example rakesh'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: video-song
+  cancel-in-progress: false
+
+jobs:
+  remux:
+    # Only the Admin deploy commit starts it, or a manual run.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'Video: remux')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the folder
+        id: target
+        env:
+          INPUT_FOLDER: ${{ github.event.inputs.folder }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          folder="$INPUT_FOLDER"
+          if [ -z "$folder" ]; then
+            folder=$(printf '%s\n' "$COMMIT_MESSAGE" | sed -n 's/^Video: remux \([a-z0-9-]*\)$/\1/p' | head -1)
+          fi
+          if ! printf '%s' "$folder" | grep -Eq '^[a-z0-9-]{1,40}$'; then
+            echo "No valid folder to re-mux (got: '$folder')."; exit 1
+          fi
+          echo "folder=$folder" >> "$GITHUB_OUTPUT"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Put the new song into the video
+        run: node scripts/remux-audio.mjs "${{ steps.target.outputs.folder }}"
+
+      - name: Commit the video and update every branch
+        env:
+          FOLDER: ${{ steps.target.outputs.folder }}
+        run: |
+          git config user.name "invitations-bot"
+          git config user.email "invitations-bot@users.noreply.github.com"
+          git add "$FOLDER/recordings/"
+          if git diff --cached --quiet; then
+            echo "The video did not change: nothing to commit."; exit 0
+          fi
+          git commit -m "Video: $FOLDER song updated"
+          # main first (fails safely if someone pushed to main in the meantime), then every other branch.
+          git push origin HEAD:refs/heads/main
+          branches=$(node -p "const r=require('./invites.json'); [...new Set([...r.invites.map(i=>i.branch), ...r.extraBranches])].filter(b=>b!=='main').join(' ')")
+          for b in $branches; do
+            git push origin "HEAD:refs/heads/$b" || echo "Could not update branch $b (it has changes of its own)."
+          done

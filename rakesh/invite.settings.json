@@ -2,14 +2,14 @@
   "autoAdvance": true,
   "scratchDelayMs": 0,
   "startDelayMs": 0,
-  "glideMs": 2200,
-  "defaultHoldMs": 6800,
-  "replayHeroHoldMs": 6800,
+  "glideMs": 1550,
+  "defaultHoldMs": 4750,
+  "replayHeroHoldMs": 4750,
   "pages": [
-    {"id": "welcome", "label": "Cover & cradle", "holdMs": 3800},
-    {"id": "family", "label": "Family invitation", "holdMs": 7000},
-    {"id": "event", "label": "Event details", "holdMs": 8000},
-    {"id": "closing", "label": "Closing message", "holdMs": 6000}
+    {"id": "welcome", "label": "Cover & cradle", "holdMs": 2650},
+    {"id": "family", "label": "Family invitation", "holdMs": 4900},
+    {"id": "event", "label": "Event details", "holdMs": 5600},
+    {"id": "closing", "label": "Closing message", "holdMs": 4200}
   ],
   "music": {
     "enabled": true,

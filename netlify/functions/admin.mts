@@ -11,16 +11,18 @@
 //   DELETE /api/admin/draft?folder=x                       → discard the draft (and any uploaded music)
 //   POST   /api/admin/music?folder=x   body = MP3 (≤ 4 MB) → new music, kept with the draft
 //   GET    /api/admin/music?folder=x                       → the uploaded (not yet live) MP3, for preview
+//   GET    /api/admin/video?folder=x                       → the invitation's video: size, link, last commit
 //   POST   /api/admin/deploy?folder=x[&dryRun=1]           → one commit to main + every branch; Netlify rebuilds that site
+//                                                            (with "Video: remux x" when the video song changes; see .github/workflows/video-song.yml)
 //   GET    /api/admin/status?folder=x                      → compares the live site's version.json with the last deploy
 import {getStore} from '@netlify/blobs';
 import type {Config, Context} from '@netlify/functions';
 
 type Settings = Record<string, unknown> & {music: {file: string; title: string; enabled: boolean}};
-type Invite = {folder: string; branch: string; name: string; audience: string; site: string | null};
+type Invite = {folder: string; branch: string; name: string; audience: string; site: string | null; video?: {file: string; audioDelayMs: number} | null};
 type Registry = {repo: string; invites: Invite[]; extraBranches: string[]};
-type Draft = {settings: Settings; savedAt: string; music?: {name: string; size: number; uploadedAt: string}};
-type Deploy = {commit: string; at: string; files: string[]};
+type Draft = {settings: Settings; savedAt: string; regenVideo?: boolean; music?: {name: string; size: number; uploadedAt: string}};
+type Deploy = {commit: string; at: string; files: string[]; remux?: boolean};
 
 const env = (k: string) => (typeof Netlify !== 'undefined' ? Netlify.env.get(k) : process.env[k]) ?? '';
 const MAX_MUSIC = 4 * 1024 * 1024;
@@ -135,6 +137,29 @@ const fileSize = async (path: string) => {
 };
 const registry = async (): Promise<Registry> => JSON.parse((await readFile('invites.json')).text);
 
+// ───────────────────────── video (made locally or by CI, committed to <folder>/recordings/) ─────────────────────────
+const videoOf = async (inv: Invite) => {
+  if (!inv.video) return null;
+  const path = `${inv.folder}/${inv.video.file}`;
+  const size = await fileSize(path);
+  let commit: string | null = null;
+  let updatedAt: string | null = null;
+  if (size !== null && hasToken() && !localRepo()) {
+    try {
+      const [last] = (await gh(`/repos/${repoOf()}/commits?sha=main&path=${encodeURIComponent(path)}&per_page=1`)) as {sha: string; commit: {committer: {date: string}}}[];
+      if (last) {
+        commit = last.sha;
+        updatedAt = last.commit.committer.date;
+      }
+    } catch {
+      // the size and link still work without the commit lookup
+    }
+  }
+  const base = `https://raw.githubusercontent.com/${repoOf()}/main/${path}`;
+  // The commit in the link changes after every re-mux, so the browser never shows an old file.
+  return {file: inv.video.file, size, url: size === null ? null : commit ? `${base}?v=${commit}` : base, commit, updatedAt};
+};
+
 // ───────────────────────── live status ─────────────────────────
 const liveVersion = async (site: string | null) => {
   if (!site) return null;
@@ -176,7 +201,10 @@ const deploy = async (inv: Invite, reg: Registry, store: KV, dryRun: boolean) =>
   const text = JSON.stringify(settings, null, 2) + '\n';
   files.push({path: `${inv.folder}/invite.settings.json`, content: text, encoding: 'utf-8', size: text.length});
   const branches = [...new Set([...reg.invites.map((i) => i.branch), ...reg.extraBranches])];
-  if (dryRun) return {dryRun: true, files: files.map(({path, size}) => ({path, size})), branches};
+  // A new song also replaces the song in this folder's video. The GitHub workflow (.github/workflows/video-song.yml)
+  // looks for this line in the commit message, then re-muxes the audio and commits the new MP4 to every branch.
+  const remux = !!draft.regenVideo && !!draft.music && !!inv.video;
+  if (dryRun) return {dryRun: true, files: files.map(({path, size}) => ({path, size})), branches, remux};
   if (!hasToken())
     throw new Error("Deploy is off: add GITHUB_TOKEN in the Admin site's Netlify environment variables, then redeploy the Admin site. Your changes are saved.");
 
@@ -189,10 +217,11 @@ const deploy = async (inv: Invite, reg: Registry, store: KV, dryRun: boolean) =>
     tree.push({path: f.path, mode: '100644', type: 'blob', sha: blob.sha});
   }
   const newTree = await gh(`/repos/${repo}/git/trees`, {method: 'POST', body: JSON.stringify({base_tree: base.tree.sha, tree})});
-  const what = [draft.music ? 'music' : '', 'timings'].filter(Boolean).join(' & ');
+  const what = [draft.music ? 'music' : '', remux ? 'video song' : '', 'timings'].filter(Boolean).join(' & ');
+  const message = `Admin: ${inv.folder} ${what}` + (remux ? `\n\nVideo: remux ${inv.folder}` : '');
   const commit = await gh(`/repos/${repo}/git/commits`, {
     method: 'POST',
-    body: JSON.stringify({message: `Admin: ${inv.folder} ${what}`, tree: newTree.sha, parents: [parent]}),
+    body: JSON.stringify({message, tree: newTree.sha, parents: [parent]}),
   });
   // Every branch holds every folder and stays identical: fast-forward them all (no force).
   const failed: string[] = [];
@@ -203,7 +232,7 @@ const deploy = async (inv: Invite, reg: Registry, store: KV, dryRun: boolean) =>
       failed.push(b);
     }
   }
-  const rec: Deploy = {commit: commit.sha, at: new Date().toISOString(), files: files.map((f) => f.path)};
+  const rec: Deploy = {commit: commit.sha, at: new Date().toISOString(), files: files.map((f) => f.path), remux};
   await store.set(`deploy/${inv.folder}`, JSON.stringify(rec));
   await store.del(`draft/${inv.folder}`);
   await store.del(`music/${inv.folder}`);
@@ -254,6 +283,7 @@ export default async (req: Request, ctx: Context) => {
             settings,
             draft,
             music: {size: musicSize, url: `https://raw.githubusercontent.com/${repoOf()}/main/${inv.folder}/public/${settings.music.file}`},
+            video: await videoOf(inv),
             status: await statusOf(inv, store),
           };
         }),
@@ -265,10 +295,10 @@ export default async (req: Request, ctx: Context) => {
     if (!FOLDER.test(folder) || !inv) return fail(400, 'Unknown invitation.');
 
     if (route === 'draft' && req.method === 'PUT') {
-      const body = (await req.json()) as {settings?: Settings};
+      const body = (await req.json()) as {settings?: Settings; regenVideo?: boolean};
       if (!body.settings || typeof body.settings !== 'object' || !body.settings.music) return fail(400, 'Bad settings.');
       const prev: Draft | null = JSON.parse((await store.get(`draft/${folder}`)) ?? 'null');
-      const draft: Draft = {settings: body.settings, savedAt: new Date().toISOString(), music: prev?.music};
+      const draft: Draft = {settings: body.settings, savedAt: new Date().toISOString(), music: prev?.music, regenVideo: body.regenVideo === true};
       await store.set(`draft/${folder}`, JSON.stringify(draft));
       return json({ok: true, draft});
     }
@@ -288,7 +318,8 @@ export default async (req: Request, ctx: Context) => {
       await store.set(`music/${folder}`, bytes);
       const prev: Draft | null = JSON.parse((await store.get(`draft/${folder}`)) ?? 'null');
       const settings = prev?.settings ?? JSON.parse((await readFile(`${folder}/invite.settings.json`)).text);
-      const draft: Draft = {settings, savedAt: new Date().toISOString(), music: {name, size: bytes.byteLength, uploadedAt: new Date().toISOString()}};
+      // A new song also updates the video's song by default; the Admin checkbox can turn that off.
+      const draft: Draft = {settings, savedAt: new Date().toISOString(), regenVideo: true, music: {name, size: bytes.byteLength, uploadedAt: new Date().toISOString()}};
       await store.set(`draft/${folder}`, JSON.stringify(draft));
       return json({ok: true, draft});
     }
@@ -297,6 +328,7 @@ export default async (req: Request, ctx: Context) => {
       if (!bytes) return fail(404, 'No uploaded music.');
       return new Response(bytes, {headers: {'content-type': 'audio/mpeg', 'cache-control': 'no-store'}});
     }
+    if (route === 'video' && req.method === 'GET') return json(await videoOf(inv));
     if (route === 'deploy' && req.method === 'POST') return json(await deploy(inv, reg, store, url.searchParams.has('dryRun')));
     if (route === 'status' && req.method === 'GET') return json(await statusOf(inv, store));
     return fail(404, 'Unknown action.');

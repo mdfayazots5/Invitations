@@ -18,7 +18,8 @@ if [ -z "$CACHED_COMMIT_REF" ] || [ "$CACHED_COMMIT_REF" = "$COMMIT_REF" ]; then
   exit 1
 fi
 
-if git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- "$folder/" netlify.toml shared/ netlify/ package.json package-lock.json; then
+# recordings/ holds the MP4 video: a new video alone does not change the site, so it is not a reason to build.
+if git diff --quiet "$CACHED_COMMIT_REF" "$COMMIT_REF" -- "$folder/" ':!*/recordings/*' netlify.toml shared/ netlify/ package.json package-lock.json; then
   echo "$folder/ unchanged since the last deploy: skipping"
   exit 0
 fi

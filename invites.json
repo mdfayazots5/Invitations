@@ -6,42 +6,48 @@
       "branch": "Fayaz",
       "name": "Fayaz & Muskan · Family (Nikah & Valima)",
       "audience": "Groom's family",
-      "site": "https://fayazinvitation.netlify.app/"
+      "site": "https://fayazinvitation.netlify.app/",
+      "video": {"file": "recordings/fayaz-muskan-nikah-valima.mp4", "audioDelayMs": 0}
     },
     {
       "folder": "fayazmd",
       "branch": "FayazMD",
       "name": "Fayaz · Friends & colleagues (Valima)",
       "audience": "Friends & colleagues",
-      "site": "https://mdfayazinvitation.netlify.app/"
+      "site": "https://mdfayazinvitation.netlify.app/",
+      "video": {"file": "recordings/fayaz-muskan-invite.mp4", "audioDelayMs": 0}
     },
     {
       "folder": "muskan",
       "branch": "Muskan",
       "name": "Muskan & Fayaz · Bride's family (Nikah & Valima)",
       "audience": "Bride's family",
-      "site": "https://muskaninvitation.netlify.app/"
+      "site": "https://muskaninvitation.netlify.app/",
+      "video": {"file": "recordings/muskan-fayaz-nikah-valima.mp4", "audioDelayMs": 0}
     },
     {
       "folder": "muskankhanam",
       "branch": "MuskanKhanam",
       "name": "Muskan & Fayaz · Red curtain & palace",
       "audience": "Bride's family",
-      "site": "https://muskankhanam.netlify.app/"
+      "site": "https://muskankhanam.netlify.app/",
+      "video": {"file": "recordings/muskan-fayaz-nikah-valima.mp4", "audioDelayMs": 0}
     },
     {
       "folder": "muskanone",
       "branch": "Muskanone",
       "name": "Fayaz & Muskan · Pastel sky 3D",
       "audience": "Groom's family",
-      "site": "https://fminvitation.netlify.app/"
+      "site": "https://fminvitation.netlify.app/",
+      "video": {"file": "recordings/fayaz-nikah-valima-pastel.mp4", "audioDelayMs": 0}
     },
     {
       "folder": "rakesh",
       "branch": "Rakesh",
       "name": "Sunitha & Srihari · Naming ceremony (3D garden)",
       "audience": "Family & friends",
-      "site": null
+      "site": null,
+      "video": {"file": "recordings/rakesh-naming-ceremony.mp4", "audioDelayMs": 3650}
     }
   ],
   "extraBranches": [

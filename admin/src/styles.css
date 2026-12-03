@@ -453,3 +453,6 @@ input[type='range'] {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* The invitation's video, previewed on the editor page. */
+.video-preview { display: block; width: 100%; max-width: 320px; aspect-ratio: 9 / 16; height: auto; background: #111; border-radius: 10px; }

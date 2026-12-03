@@ -18,7 +18,8 @@ type Settings = {
   pages: Page[];
   music: Music;
 };
-type Draft = {settings: Settings; savedAt: string; music?: {name: string; size: number; uploadedAt: string}};
+type Draft = {settings: Settings; savedAt: string; regenVideo?: boolean; music?: {name: string; size: number; uploadedAt: string}};
+type Video = {file: string; size: number | null; url: string | null; commit: string | null; updatedAt: string | null};
 type Status = {state: 'no-site' | 'draft' | 'deploying' | 'live' | 'unknown'; hasDraft: boolean; lastDeploy: {commit: string; at: string} | null; live: {commit: string; builtAt: string} | null};
 type Invite = {
   folder: string;
@@ -29,6 +30,7 @@ type Invite = {
   settings: Settings;
   draft: Draft | null;
   music: {size: number | null; url: string};
+  video: Video | null;
   status: Status;
 };
 
@@ -157,6 +159,7 @@ async function showDashboard() {
           <li>Auto-scroll: <b>${inv.settings.autoAdvance ? 'on' : 'off'}</b></li>
           <li>Pages timed: <b>${inv.settings.pages.length}</b></li>
           <li>Music: <b>${inv.settings.music.enabled ? esc(inv.settings.music.title) : 'off'}</b></li>
+          <li>Video: <b>${inv.video?.url ? mb(inv.video.size) : inv.video ? 'not made yet' : 'none'}</b></li>
           <li>Last deploy: <b>${inv.status.lastDeploy ? ago(inv.status.lastDeploy.at) : '—'}</b></li>
         </ul>
         <button class="btn">Edit timings & music →</button>
@@ -195,8 +198,9 @@ const showLength = (s: Settings) =>
   s.scratchDelayMs + 1600 + s.startDelayMs + s.pages.reduce((t, p) => t + p.holdMs + s.glideMs + 900, 0) + s.glideMs;
 
 /** Human list of what will change when deployed. */
-const diff = (live: Settings, next: Settings, newSong?: Draft['music']) => {
+const diff = (live: Settings, next: Settings, opts: {newSong?: Draft['music']; remux?: boolean; hasVideo?: boolean} = {}) => {
   const out: string[] = [];
+  const timingsBefore = out.length;
   const ch = (label: string, a: string, b: string) => a !== b && out.push(`<li><b>${esc(label)}</b>: ${esc(a)} → <b>${esc(b)}</b></li>`);
   ch('Auto-scroll', live.autoAdvance ? 'on' : 'off', next.autoAdvance ? 'on' : 'off');
   ch('Date card scratches itself after', sec(live.scratchDelayMs), sec(next.scratchDelayMs));
@@ -206,6 +210,7 @@ const diff = (live: Settings, next: Settings, newSong?: Draft['music']) => {
     const was = live.pages.find((q) => q.id === p.id);
     if (was) ch(`${p.label} page`, sec(was.holdMs), sec(p.holdMs));
   });
+  const timingsChanged = out.length > timingsBefore;
   const m0 = live.music;
   const m1 = next.music;
   ch('Music', m0.enabled ? 'on' : 'off', m1.enabled ? 'on' : 'off');
@@ -214,7 +219,9 @@ const diff = (live: Settings, next: Settings, newSong?: Draft['music']) => {
   ch('Fade-in', sec(m0.fadeInSec * 1000), sec(m1.fadeInSec * 1000));
   ch('Song starts at', sec(m0.startAtSec * 1000), sec(m1.startAtSec * 1000));
   ch('Repeat song', m0.loop ? 'yes' : 'no', m1.loop ? 'yes' : 'no');
-  if (newSong) out.push(`<li><b>New song file</b>: ${esc(newSong.name)} (${mb(newSong.size)})</li>`);
+  if (opts.newSong) out.push(`<li><b>New song file</b>: ${esc(opts.newSong.name)} (${mb(opts.newSong.size)})</li>`);
+  if (opts.remux) out.push('<li><b>Video song</b>: replaced with the new song (about 2 minutes after deploy)</li>');
+  if (opts.hasVideo && timingsChanged) out.push('<li><b>Video</b>: the timings above are not in the video yet. Re-record it on your computer (see the Video section).</li>');
   return out;
 };
 
@@ -232,10 +239,15 @@ function showEditor(folder: string) {
   const edit: Settings = clone(saved);
   dirty = false;
   let preview: HTMLAudioElement | null = null;
+  // "Also change the video song": the saved value (what deploy will use) and the checkbox value.
+  let savedRegen = inv.draft?.regenVideo === true;
+  let regenVideo = savedRegen;
+  /** The video song is replaced only when a new song is saved and the invitation has a video (the server checks the same). */
+  const willRemux = (flag: boolean) => flag && !!inv.draft?.music && !!inv.video;
 
   const render = () => {
     const s = edit;
-    const changes = diff(live, saved, inv.draft?.music);
+    const changes = diff(live, saved, {newSong: inv.draft?.music, remux: willRemux(savedRegen), hasVideo: !!inv.video});
     root.innerHTML = `${header(true)}<main class="wrap editor">
       <div class="row head">
         <div><h1>${esc(inv.name)}</h1>
@@ -284,6 +296,12 @@ function showEditor(folder: string) {
             <label class="btn file">Upload MP3<input type="file" accept="audio/mpeg,.mp3" id="f-file" hidden /></label>
           </div>
         </div>
+        ${
+          inv.video
+            ? `<label class="switch"><input type="checkbox" id="f-vsong" ${regenVideo ? 'checked' : ''} /><span></span> Also change the video song</label>
+        <p class="help">When you deploy a new song, the song in the video changes too (about 2 minutes, no re-recording). Untick to keep the video's current song.</p>`
+            : ''
+        }
         <div class="field"><label for="f-mtitle">Song name (shown here only)</label><input id="f-mtitle" value="${esc(s.music.title)}" maxlength="60" /></div>
         <div class="field">
           <label for="f-mvol">Volume <output id="o-mvol">${Math.round(s.music.volume * 100)}%</output></label>
@@ -302,6 +320,21 @@ function showEditor(folder: string) {
         <div class="row gap"><button class="btn" id="b-preview">▶ Preview with these settings</button><button class="btn" id="b-stop" hidden>■ Stop</button></div>
       </section>
 
+      ${
+        inv.video
+          ? `<section class="card">
+        <div class="row"><h2>Video</h2><span class="muted">${inv.video.size ? mb(inv.video.size) : ''}</span></div>
+        ${
+          inv.video.url
+            ? `<video controls playsinline preload="none" src="${esc(inv.video.url)}" class="video-preview"></video>
+        <p class="help">${inv.video.updatedAt ? `Made ${ago(inv.video.updatedAt)}. ` : ''}Share it on WhatsApp Status (under 60 seconds).</p>
+        <div class="row gap"><a class="btn" href="${esc(inv.video.url)}" target="_blank" rel="noopener">▶ View</a><button class="btn" id="b-vdownload">⬇ Download</button></div>`
+            : `<p class="help">No video yet. On your computer, run <code>npm run record</code> in <code>${esc(folder)}/</code>, then commit <code>${esc(inv.video.file)}</code>.</p>`
+        }
+      </section>`
+          : ''
+      }
+
       <section class="card changes">
         <h2>What changes when you deploy</h2>
         ${changes.length ? `<ul>${changes.join('')}</ul>` : '<p class="muted">Nothing yet: the saved settings are the same as live.</p>'}
@@ -319,7 +352,7 @@ function showEditor(folder: string) {
   };
 
   const markDirty = () => {
-    dirty = JSON.stringify(edit) !== JSON.stringify(saved);
+    dirty = JSON.stringify(edit) !== JSON.stringify(saved) || regenVideo !== savedRegen;
     root.querySelector('#unsaved')!.toggleAttribute('hidden', !dirty);
     (root.querySelector('#b-deploy') as HTMLButtonElement).disabled = !canDeploy || !inv.draft || dirty;
     root.querySelector('#total')!.textContent = sec(showLength(edit));
@@ -360,6 +393,8 @@ function showEditor(folder: string) {
       root.querySelector('#o-mstart')!.textContent = sec(edit.music.startAtSec * 1000);
     });
     on('#f-mloop', 'change', (el) => (edit.music.loop = el.checked));
+    on('#f-vsong', 'change', (el) => (regenVideo = el.checked));
+    root.querySelector('#b-vdownload')?.addEventListener('click', () => void downloadVideo());
 
     // preview: the new song if uploaded, else the live one, from the start offset, fading in to the volume
     const stopBtn = root.querySelector<HTMLButtonElement>('#b-stop')!;
@@ -400,6 +435,8 @@ function showEditor(folder: string) {
         });
         inv.draft = r.draft;
         if (edit.music.title === live.music.title) edit.music.title = file.name.replace(/\.mp3$/i, '').slice(0, 60);
+        // A new song updates the video's song too, unless the guest unticks it (the box is shown after the save).
+        regenVideo = true;
         await save(false);
         toast('New song uploaded and saved. It goes live when you deploy.');
       } catch (err) {
@@ -413,6 +450,7 @@ function showEditor(folder: string) {
       await api(`draft?folder=${folder}`, {method: 'DELETE'});
       inv.draft = null;
       saved = clone(live);
+      savedRegen = regenVideo = false;
       Object.assign(edit, clone(live));
       dirty = false;
       toast('Saved changes discarded. Showing what is live.');
@@ -421,15 +459,34 @@ function showEditor(folder: string) {
     root.querySelector('#b-deploy')!.addEventListener('click', () => void deployFlow());
   };
 
+  /** Downloads the video as a file (the link opens it in a new tab if the browser blocks the download). */
+  const downloadVideo = async () => {
+    const v = inv.video;
+    if (!v?.url) return;
+    try {
+      const blob = await (await fetch(v.url)).blob();
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = v.file.split('/').pop() ?? 'invitation.mp4';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    } catch {
+      window.open(v.url, '_blank', 'noopener');
+    }
+  };
+
   const save = async (announce: boolean) => {
     try {
       const r = await api<{draft: Draft}>(`draft?folder=${folder}`, {
         method: 'PUT',
         headers: {'content-type': 'application/json'},
-        body: JSON.stringify({settings: edit}),
+        body: JSON.stringify({settings: edit, regenVideo}),
       });
       inv.draft = r.draft;
       saved = clone(edit);
+      savedRegen = regenVideo;
       dirty = false;
       if (announce) toast('Saved. Not live yet: press Deploy to publish.');
       render();
@@ -439,7 +496,10 @@ function showEditor(folder: string) {
   };
 
   const deployFlow = async () => {
-    const changes = diff(live, saved, inv.draft?.music);
+    const changes = diff(live, saved, {newSong: inv.draft?.music, remux: willRemux(savedRegen), hasVideo: !!inv.video});
+    const remuxNow = willRemux(savedRegen);
+    // The video's last commit before this deploy: the video is new once a later commit touches it.
+    const prevVideo = inv.video?.commit ?? null;
     const dlg = document.createElement('dialog');
     dlg.className = 'card dialog';
     dlg.innerHTML = `<h2>Deploy to ${esc(inv.site ? inv.site.replace(/^https?:\/\//, '') : 'GitHub')}?</h2>
@@ -447,13 +507,33 @@ function showEditor(folder: string) {
       <p class="help">This saves the changes to GitHub on every branch. ${
         inv.site ? 'Netlify then rebuilds this invitation; it is usually live in 1–2 minutes. Other invitations are not touched.' : 'This invitation has no Netlify site yet, so nothing goes live until one is created.'
       }</p>
-      <ol class="steps"><li data-step="1">Save to GitHub</li><li data-step="2">Netlify rebuilds the site</li><li data-step="3">Live</li></ol>
+      <ol class="steps"><li data-step="1">Save to GitHub</li><li data-step="2">Netlify rebuilds the site</li><li data-step="3">Live</li>${remuxNow ? '<li data-step="4">Video song updated</li>' : ''}</ol>
       <p class="err" role="alert"></p>
       <div class="row gap end"><button class="btn" data-cancel>Cancel</button><button class="btn primary" data-go>Deploy now</button></div>`;
     document.body.appendChild(dlg);
     dlg.showModal();
     const step = (n: number, state: 'run' | 'done' | 'fail') => dlg.querySelector(`[data-step="${n}"]`)!.setAttribute('class', state);
     dlg.querySelector('[data-cancel]')!.addEventListener('click', () => dlg.close());
+    /** Waits until the GitHub workflow has committed the new video (step 4). */
+    const waitForVideo = () => {
+      step(4, 'run');
+      const t0 = Date.now();
+      const poll = async () => {
+        const v = await api<Video>(`video?folder=${folder}`).catch(() => null);
+        if (v?.commit && v.commit !== prevVideo) {
+          step(4, 'done');
+          toast('The video now has the new song.');
+          return;
+        }
+        if (Date.now() - t0 > 10 * 60_000) {
+          step(4, 'fail');
+          dlg.querySelector('.err')!.textContent = 'The video song is still updating after 10 minutes. Check the Actions tab on GitHub (Video song workflow).';
+          return;
+        }
+        setTimeout(poll, 10_000);
+      };
+      void poll();
+    };
     dlg.addEventListener('close', () => {
       dlg.remove();
       void showEditorRefresh(folder);
@@ -479,6 +559,7 @@ function showEditor(folder: string) {
         if (!inv.site) {
           step(2, 'done');
           step(3, 'done');
+          if (remuxNow) waitForVideo();
           go.textContent = 'Done';
           return;
         }
@@ -489,6 +570,7 @@ function showEditor(folder: string) {
           if (s?.live?.commit === r.commit) {
             step(2, 'done');
             step(3, 'done');
+            if (remuxNow) waitForVideo();
             go.textContent = 'Live ✓';
             toast('Live! The invitation now uses your changes.');
             return;
