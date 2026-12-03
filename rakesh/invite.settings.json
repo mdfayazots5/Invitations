@@ -6,15 +6,31 @@
   "defaultHoldMs": 4750,
   "replayHeroHoldMs": 4750,
   "pages": [
-    {"id": "welcome", "label": "Cover & cradle", "holdMs": 2650},
-    {"id": "family", "label": "Family invitation", "holdMs": 4900},
-    {"id": "event", "label": "Event details", "holdMs": 5600},
-    {"id": "closing", "label": "Closing message", "holdMs": 4200}
+    {
+      "id": "welcome",
+      "label": "Cover & cradle",
+      "holdMs": 2650
+    },
+    {
+      "id": "family",
+      "label": "Family invitation",
+      "holdMs": 4900
+    },
+    {
+      "id": "event",
+      "label": "Event details",
+      "holdMs": 5600
+    },
+    {
+      "id": "closing",
+      "label": "Closing message",
+      "holdMs": 4200
+    }
   ],
   "music": {
     "enabled": true,
     "file": "music.mp3",
-    "title": "Placeholder song (replace from Admin)",
+    "title": "leberch-invitation-wedding-375839",
     "volume": 0.65,
     "fadeInSec": 2.5,
     "startAtSec": 0,
