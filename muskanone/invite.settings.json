@@ -45,10 +45,10 @@
   "music": {
     "enabled": true,
     "file": "music.mp3",
-    "title": "Family song",
+    "title": "vidssave.com Adobe Premiere Pro Muslim Wedding Title _ Musli",
     "volume": 1,
     "fadeInSec": 2.5,
-    "startAtSec": 0,
-    "loop": true
+    "startAtSec": 8,
+    "loop": false
   }
 }
