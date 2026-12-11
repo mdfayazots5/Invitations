@@ -7,7 +7,7 @@
 // audio delay from invites.json. Used by .github/workflows/video-song.yml after an Admin deploy.
 // Needs ffmpeg and ffprobe on the PATH.
 import {execFileSync} from 'node:child_process';
-import {readFileSync, renameSync} from 'node:fs';
+import {readFileSync, renameSync, rmSync} from 'node:fs';
 
 const folder = process.argv[2] ?? '';
 if (!/^[a-z0-9-]{1,40}$/.test(folder)) throw new Error('Usage: node scripts/remux-audio.mjs <folder>');
@@ -28,6 +28,7 @@ const duration = Number(
 if (!Number.isFinite(duration) || duration <= 0) throw new Error(`Could not read the length of ${input}.`);
 
 const args = ['-hide_banner', '-loglevel', 'error', '-y', '-i', input];
+let cutSong = '';
 if (music.enabled) {
   // Same audio chain as rakesh/scripts/record.ts: delay to the cover opening, volume, fade in, fade out.
   const audio = [];
@@ -35,14 +36,26 @@ if (music.enabled) {
   audio.push(`volume=${music.volume}`);
   if (music.fadeInSec) audio.push(`afade=t=in:st=${delayMs / 1000}:d=${music.fadeInSec}`);
   audio.push(`afade=t=out:st=${Math.max(0, duration - 0.8)}:d=0.8`);
-  if (music.loop) args.push('-stream_loop', '-1');
-  args.push('-ss', String(music.startAtSec), '-i', `${folder}/public/${music.file}`);
+  const song = `${folder}/public/${music.file}`;
+  if (music.loop && music.startAtSec > 0) {
+    // Repeats start at the cut point too, like the site: cut the song first, then loop the cut copy.
+    cutSong = output.replace(/\.remux\.mp4$/, '.song.wav');
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-ss', String(music.startAtSec), '-i', song, cutSong]);
+    args.push('-stream_loop', '-1', '-i', cutSong);
+  } else {
+    if (music.loop) args.push('-stream_loop', '-1');
+    args.push('-ss', String(music.startAtSec), '-i', song);
+  }
   args.push('-map', '0:v:0', '-map', '1:a:0', '-af', audio.join(','), '-c:a', 'aac', '-b:a', '128k');
 } else {
   args.push('-map', '0:v:0', '-an'); // music turned off: the video is silent
 }
 args.push('-t', String(duration), '-c:v', 'copy', '-movflags', '+faststart', output);
 
-execFileSync('ffmpeg', args, {stdio: 'inherit'});
+try {
+  execFileSync('ffmpeg', args, {stdio: 'inherit'});
+} finally {
+  if (cutSong) rmSync(cutSong, {force: true});
+}
 renameSync(output, input);
 console.log(`Replaced the song in ${input} (${music.enabled ? `${music.title}, volume ${music.volume}` : 'music off'}).`);

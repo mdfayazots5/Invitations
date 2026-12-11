@@ -220,10 +220,169 @@ const diff = (live: Settings, next: Settings, opts: {newSong?: Draft['music']; r
   ch('Song starts at', sec(m0.startAtSec * 1000), sec(m1.startAtSec * 1000));
   ch('Repeat song', m0.loop ? 'yes' : 'no', m1.loop ? 'yes' : 'no');
   if (opts.newSong) out.push(`<li><b>New song file</b>: ${esc(opts.newSong.name)} (${mb(opts.newSong.size)})</li>`);
-  if (opts.remux) out.push('<li><b>Video song</b>: replaced with the new song (about 2 minutes after deploy)</li>');
+  if (opts.remux) out.push('<li><b>Video song</b>: updated to match (about 2 minutes after deploy)</li>');
   if (opts.hasVideo && timingsChanged) out.push('<li><b>Video</b>: the timings above are not in the video yet. Re-record it on your computer (see the Video section).</li>');
   return out;
 };
+
+/** m:ss.s, e.g. 1:05.4 */
+const clock = (s: number) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+
+/**
+ * "Cut the start of the song": the song's waveform with a gold line at the start point. Drag it or tap the
+ * waveform (plays 3 s from there), or play and tap "Start here" when the good part begins; ±1 s / ±0.1 s to fine-tune.
+ * Without the waveform (the song can't be read) it still works, as plain bars.
+ */
+function mountTrimmer(box: HTMLElement, url: string, start: number, onChange: (start: number) => void, invitationSec: () => number) {
+  const canvas = box.querySelector<HTMLCanvasElement>('canvas')!;
+  const label = box.querySelector<HTMLOutputElement>('[data-trim-label]')!;
+  const playBtn = box.querySelector<HTMLButtonElement>('[data-trim-play]')!;
+  const audio = new Audio(url);
+  audio.preload = 'metadata';
+  let dur = 0;
+  let peaks: number[] | null = null;
+  let stopAt = 0;
+  let dragging = false;
+
+  const draw = () => {
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const g = canvas.getContext('2d')!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const x0 = dur ? (start / dur) * w : 0;
+    const bars = Math.floor(w / 3);
+    for (let i = 0; i < bars; i++) {
+      const amp = peaks ? peaks[Math.floor((i / bars) * peaks.length)] : 0.3;
+      const bh = Math.max(2, amp * (h - 18));
+      const x = i * 3;
+      g.fillStyle = x + 2 <= x0 ? '#d8d1c6' : '#1e6e66';
+      g.fillRect(x, 10 + (h - 10 - bh) / 2, 2, bh);
+    }
+    if (x0 > 0) {
+      g.fillStyle = 'rgba(110, 100, 90, 0.10)';
+      g.fillRect(0, 0, x0, h);
+    }
+    if (dur && !audio.paused) {
+      const px = (audio.currentTime / dur) * w;
+      g.fillStyle = '#23262f';
+      g.fillRect(px - 0.75, 10, 1.5, h - 10);
+    }
+    g.fillStyle = '#a8743a';
+    g.fillRect(x0 - 1.5, 4, 3, h - 4);
+    g.beginPath();
+    g.arc(Math.max(7, Math.min(w - 7, x0)), 8, 7, 0, Math.PI * 2);
+    g.fill();
+  };
+
+  const show = () => {
+    if (dur) {
+      const left = dur - start;
+      const short = start > 0 && left < invitationSec(); // the cut made it shorter than the invitation
+      label.textContent = `Plays from ${clock(start)} · ${clock(left)} left${short ? ' · shorter than the invitation now, so it repeats' : ''}`;
+      label.classList.toggle('warn-text', short);
+    } else label.textContent = start ? `Plays from ${clock(start)}` : 'Plays from the beginning';
+    draw();
+  };
+
+  const set = (s: number) => {
+    const max = dur ? Math.max(0, dur - 1) : 600;
+    const next = Math.round(Math.min(max, Math.max(0, s)) * 10) / 10;
+    if (next === start) return show();
+    start = next;
+    onChange(start);
+    show();
+  };
+
+  const tick = () => {
+    if (stopAt && audio.currentTime >= stopAt) audio.pause();
+    playBtn.textContent = audio.paused ? '▶ Play from here' : '■ Stop';
+    draw();
+    if (!audio.paused) requestAnimationFrame(tick);
+  };
+  const playFrom = (s: number, seconds = 0) => {
+    audio.currentTime = s;
+    stopAt = seconds ? s + seconds : 0;
+    void audio.play().then(() => requestAnimationFrame(tick));
+  };
+
+  playBtn.addEventListener('click', () => (audio.paused ? playFrom(start) : audio.pause()));
+  audio.addEventListener('pause', () => requestAnimationFrame(tick));
+  box.querySelector('[data-trim-mark]')!.addEventListener('click', () => {
+    // Playing: start where the song is now. Not playing yet: start it, so the next tap marks.
+    if (audio.paused && audio.currentTime === 0) return playFrom(start);
+    set(audio.currentTime);
+  });
+  box.querySelectorAll<HTMLButtonElement>('[data-trim-nudge]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const n = b.dataset.trimNudge!;
+      set(n === 'reset' ? 0 : start + Number(n));
+      if (!audio.paused || n !== 'reset') playFrom(start, 3);
+    }),
+  );
+
+  const at = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return dur ? ((e.clientX - r.left) / r.width) * dur : 0;
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!dur) return;
+    dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+    audio.pause();
+    set(at(e));
+  });
+  canvas.addEventListener('pointermove', (e) => dragging && set(at(e)));
+  const drop = () => {
+    if (!dragging) return;
+    dragging = false;
+    playFrom(start, 3);
+  };
+  canvas.addEventListener('pointerup', drop);
+  canvas.addEventListener('pointercancel', drop);
+
+  audio.addEventListener('loadedmetadata', () => {
+    dur = audio.duration || 0;
+    show();
+  });
+  new ResizeObserver(draw).observe(canvas);
+  show();
+
+  // The waveform: decode the song once and keep the loudest sample of each slice.
+  void (async () => {
+    try {
+      const data = await (await fetch(url)).arrayBuffer();
+      const ctx = new AudioContext();
+      const buf = await ctx.decodeAudioData(data);
+      void ctx.close();
+      const ch = buf.getChannelData(0);
+      const n = 800;
+      const step = Math.floor(ch.length / n);
+      const out: number[] = [];
+      for (let i = 0; i < n; i++) {
+        let m = 0;
+        for (let j = i * step, e = j + step; j < e; j += 4) m = Math.max(m, Math.abs(ch[j]));
+        out.push(m);
+      }
+      const top = Math.max(...out) || 1;
+      peaks = out.map((v) => v / top);
+      if (!dur) dur = buf.duration;
+      show();
+    } catch {
+      /* plain bars: everything else still works */
+    }
+  })();
+
+  return {
+    stop: () => audio.pause(),
+  };
+}
 
 const slider = (key: string, label: string, ms: number, min: number, max: number, step: number, help = '') => `
   <div class="field">
@@ -239,11 +398,18 @@ function showEditor(folder: string) {
   const edit: Settings = clone(saved);
   dirty = false;
   let preview: HTMLAudioElement | null = null;
+  let trimmer: {stop: () => void} | null = null;
+  /** The song being edited: the uploaded one if there is one, else the live one. ?v= skips a cached older upload. */
+  const songUrl = () =>
+    inv.draft?.music ? `/api/admin/music?folder=${folder}&v=${encodeURIComponent(inv.draft.music.uploadedAt)}` : inv.music.url;
   // "Also change the video song": the saved value (what deploy will use) and the checkbox value.
   let savedRegen = inv.draft?.regenVideo === true;
   let regenVideo = savedRegen;
-  /** The video song is replaced only when a new song is saved and the invitation has a video (the server checks the same). */
-  const willRemux = (flag: boolean) => flag && !!inv.draft?.music && !!inv.video;
+  /** The video song is redone when the invitation has a video and the saved song or how it plays (start, volume,
+   *  fade-in, on/off, repeat) differs from live. The server checks the same in deploy(). */
+  const soundKeys = ['enabled', 'volume', 'fadeInSec', 'startAtSec', 'loop'] as const;
+  const willRemux = (flag: boolean) =>
+    flag && !!inv.video && (!!inv.draft?.music || soundKeys.some((k) => saved.music[k] !== live.music[k]));
 
   const render = () => {
     const s = edit;
@@ -296,10 +462,21 @@ function showEditor(folder: string) {
             <label class="btn file">Upload MP3<input type="file" accept="audio/mpeg,.mp3" id="f-file" hidden /></label>
           </div>
         </div>
+        <div class="trim" id="trim">
+          <div class="row"><b>Cut the start of the ${inv.draft?.music ? 'new' : 'live'} song</b><output data-trim-label class="muted">Loading the song…</output></div>
+          <canvas class="trim-wave" aria-label="The song. Drag or tap to choose where it starts."></canvas>
+          <div class="trim-buttons">
+            <button class="btn" type="button" data-trim-play>▶ Play from here</button>
+            <button class="btn primary" type="button" data-trim-mark>⚑ Start here</button>
+            <span class="nudge"><button class="btn" type="button" data-trim-nudge="-1">−1 s</button><button class="btn" type="button" data-trim-nudge="-0.1">−0.1</button><button class="btn" type="button" data-trim-nudge="0.1">+0.1</button><button class="btn" type="button" data-trim-nudge="1">+1 s</button></span>
+            <button class="btn" type="button" data-trim-nudge="reset">Reset</button>
+          </div>
+          <p class="help">Drag the gold line, or tap where the song should begin. Easiest: press <b>Play</b>, and tap <b>Start here</b> the moment the good part starts. The grey part is cut off.</p>
+        </div>
         ${
           inv.video
             ? `<label class="switch"><input type="checkbox" id="f-vsong" ${regenVideo ? 'checked' : ''} /><span></span> Also change the video song</label>
-        <p class="help">When you deploy a new song, the song in the video changes too (about 2 minutes, no re-recording). Untick to keep the video's current song.</p>`
+        <p class="help">When you deploy a new song or a new start point, the song in the video changes too (about 2 minutes, no re-recording). Untick to keep the video's current song.</p>`
             : ''
         }
         <div class="field"><label for="f-mtitle">Song name (shown here only)</label><input id="f-mtitle" value="${esc(s.music.title)}" maxlength="60" /></div>
@@ -310,11 +487,6 @@ function showEditor(folder: string) {
         <div class="field">
           <label for="f-mfade">Fade in when the invitation opens <output id="o-mfade">${sec(s.music.fadeInSec * 1000)}</output></label>
           <input type="range" id="f-mfade" min="0" max="10" step="0.5" value="${s.music.fadeInSec}" />
-        </div>
-        <div class="field">
-          <label for="f-mstart">Start the song at <output id="o-mstart">${sec(s.music.startAtSec * 1000)}</output></label>
-          <input type="range" id="f-mstart" min="0" max="120" step="1" value="${s.music.startAtSec}" />
-          <p class="help">Skips a quiet or long intro.</p>
         </div>
         <label class="switch"><input type="checkbox" id="f-mloop" ${s.music.loop ? 'checked' : ''} /><span></span> Repeat the song when it ends</label>
         <div class="row gap"><button class="btn" id="b-preview">▶ Preview with these settings</button><button class="btn" id="b-stop" hidden>■ Stop</button></div>
@@ -388,10 +560,18 @@ function showEditor(folder: string) {
       edit.music.fadeInSec = Number(el.value);
       root.querySelector('#o-mfade')!.textContent = sec(edit.music.fadeInSec * 1000);
     });
-    on('#f-mstart', 'input', (el) => {
-      edit.music.startAtSec = Number(el.value);
-      root.querySelector('#o-mstart')!.textContent = sec(edit.music.startAtSec * 1000);
-    });
+    trimmer?.stop();
+    trimmer = mountTrimmer(
+      root.querySelector<HTMLElement>('#trim')!,
+      songUrl(),
+      edit.music.startAtSec,
+      (start) => {
+        edit.music.startAtSec = start;
+        preview?.pause();
+        markDirty();
+      },
+      () => showLength(edit) / 1000,
+    );
     on('#f-mloop', 'change', (el) => (edit.music.loop = el.checked));
     on('#f-vsong', 'change', (el) => (regenVideo = el.checked));
     root.querySelector('#b-vdownload')?.addEventListener('click', () => void downloadVideo());
@@ -400,7 +580,8 @@ function showEditor(folder: string) {
     const stopBtn = root.querySelector<HTMLButtonElement>('#b-stop')!;
     root.querySelector('#b-preview')!.addEventListener('click', () => {
       preview?.pause();
-      preview = new Audio(inv.draft?.music ? `/api/admin/music?folder=${folder}` : inv.music.url);
+      trimmer?.stop();
+      preview = new Audio(songUrl());
       preview.currentTime = edit.music.startAtSec;
       preview.volume = 0;
       void preview.play();
@@ -434,6 +615,7 @@ function showEditor(folder: string) {
           body: file,
         });
         inv.draft = r.draft;
+        edit.music.startAtSec = 0; // a different song: start at its beginning until it's cut again
         if (edit.music.title === live.music.title) edit.music.title = file.name.replace(/\.mp3$/i, '').slice(0, 60);
         // A new song updates the video's song too, unless the guest unticks it (the box is shown after the save).
         regenVideo = true;

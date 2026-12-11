@@ -456,3 +456,50 @@ input[type='range'] {
 
 /* The invitation's video, previewed on the editor page. */
 .video-preview { display: block; width: 100%; max-width: 320px; aspect-ratio: 9 / 16; height: auto; background: #111; border-radius: 10px; }
+/* "Cut the start of the song" */
+.trim {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fcfaf6;
+}
+.trim .row {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.trim output {
+  font-variant-numeric: tabular-nums;
+}
+.warn-text {
+  color: var(--warn-ink);
+}
+.trim-wave {
+  display: block;
+  width: 100%;
+  height: 80px;
+  margin: 10px 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.trim-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.trim-buttons .nudge {
+  display: inline-flex;
+}
+.trim-buttons .nudge .btn {
+  border-radius: 0;
+  margin-left: -1px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+.trim-buttons .nudge .btn:first-child {
+  border-radius: 10px 0 0 10px;
+}
+.trim-buttons .nudge .btn:last-child {
+  border-radius: 0 10px 10px 0;
+}

@@ -203,7 +203,14 @@ const deploy = async (inv: Invite, reg: Registry, store: KV, dryRun: boolean) =>
   const branches = [...new Set([...reg.invites.map((i) => i.branch), ...reg.extraBranches])];
   // A new song also replaces the song in this folder's video. The GitHub workflow (.github/workflows/video-song.yml)
   // looks for this line in the commit message, then re-muxes the audio and commits the new MP4 to every branch.
-  const remux = !!draft.regenVideo && !!draft.music && !!inv.video;
+  // The same happens when only how the song plays changed (start point, volume, fade-in, on/off): the video should match.
+  let soundChanged = !!draft.music;
+  if (!soundChanged && draft.regenVideo && inv.video) {
+    const liveMusic = JSON.parse((await readFile(`${inv.folder}/invite.settings.json`)).text).music;
+    const m = draft.settings.music as Record<string, unknown>;
+    soundChanged = (['enabled', 'volume', 'fadeInSec', 'startAtSec', 'loop'] as const).some((k) => m[k] !== liveMusic?.[k]);
+  }
+  const remux = !!draft.regenVideo && soundChanged && !!inv.video;
   if (dryRun) return {dryRun: true, files: files.map(({path, size}) => ({path, size})), branches, remux};
   if (!hasToken())
     throw new Error("Deploy is off: add GITHUB_TOKEN in the Admin site's Netlify environment variables, then redeploy the Admin site. Your changes are saved.");
