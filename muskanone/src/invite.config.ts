@@ -1,6 +1,6 @@
 // All text on the pastel-sky storybook invite comes from here (design brief: DESIGN-BRIEF.md).
 // Content is from the printed card (groom's family). Spelling is final: "Ruby Garden", "Venkat Narsimha Garden",
-// "Rajab-ul-Murajjab", "Mrs. Late Abdul Rahmath Sahab", "Pattedar (Konayapally)".
+// "Rajab-ul-Murajjab", "Mrs. Late Abdul Rahmath Sahab". The family asked not to show "Pattedar" or "(Konayapally)".
 // ⚠ Every Urdu and Arabic line was transcribed from the card photo: have a fluent reader check them before sharing.
 
 export type InviteEvent = {
@@ -44,7 +44,7 @@ export const C = {
   scratchSub: 'Nikah & Valima · Insha Allah',
 
   blessingsLabel: 'With the Blessings of:',
-  blessings: 'Late Mrs. & Mr. Abdul Khader Sahab Pattedar (Konayapally)',
+  blessings: 'Late Mrs. & Mr. Abdul Khader Sahab',
   host: 'Mrs. Late Abdul Rahmath Sahab',
   hostLine: 'Solicit your gracious presence on the auspicious occasion of the Nikah & Valima Ceremony of her son',
   with: 'with',
@@ -52,7 +52,7 @@ export const C = {
 
   /** The card's Urdu page, line by line. ⚠ every line: fluent reader to check. */
   urdu: {
-    blessings: 'دعاؤں کے سائے میں: عبدالقادر صاحب و اہلیہ مرحومین پٹے دار (کونیہ پلی)',
+    blessings: 'دعاؤں کے سائے میں: عبدالقادر صاحب و اہلیہ مرحومین',
     first: 'محمد فیاض سلمہ',
     with: 'ہمراہ',
     second: 'مسکان خانم',

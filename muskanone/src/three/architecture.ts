@@ -13,6 +13,7 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   Shape,
+  SphereGeometry,
   TubeGeometry,
   Vector2,
   Vector3,
@@ -91,7 +92,86 @@ export const hall = (b: Batch, x: number, z: number, w: number, h: number, d: nu
   }
 };
 
+/**
+ * The white marble mosque the journey leads to: one hall with three onion domes, a tall central iwan and four
+ * minarets. The same building is the hazy silhouette on the hero's horizon and the arrival at the closing page.
+ */
+export const mosque = (b: Batch, x: number, z: number) => {
+  hall(b, x, z, 22, 7, 9, 5);
+  dome(b, x, 7, z, 4.2);
+  dome(b, x - 7, 7, z, 1.9);
+  dome(b, x + 7, 7, z, 1.9);
+  hall(b, x, z + 5.2, 6, 8.5, 1.6, 1); // the central iwan
+  for (const [dx, dz] of [
+    [-14, 3],
+    [14, 3],
+    [-16, -4],
+    [16, -4],
+  ])
+    minaret(b, x + dx, z + dz, 21, 0.75);
+};
+
 // ───────────────────────── nature ─────────────────────────
+
+/** Italian cypress: a slim dark-green spire (Mughal gardens line their walks with them). */
+export const cypress = (b: Batch, x: number, z: number, h: number) => {
+  b.add(new CylinderGeometry(0.1, 0.14, h * 0.15, 5), MAT.trunk, [x, h * 0.07, z]);
+  b.add(
+    new LatheGeometry(
+      [
+        [0, 0],
+        [h * 0.1, h * 0.04],
+        [h * 0.13, h * 0.3],
+        [h * 0.11, h * 0.6],
+        [h * 0.05, h * 0.88],
+        [0, h],
+      ].map(([px, py]) => new Vector2(px, py)),
+      8,
+    ),
+    MAT.cypress,
+    [x, h * 0.06, z],
+  );
+};
+
+/**
+ * Rolling countryside hills: a displaced strip (soft, low-frequency ridges), green at the foot fading to a misty
+ * blue-green at the crest. Unlit: the world tints it towards the horizon colour for distance haze.
+ */
+export const hills = (b: Batch, z: number, width: number, height: number, seed: number, foot: string, crest: string) => {
+  const g = new PlaneGeometry(width, height, 80, 1);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) > 0) {
+      const x = pos.getX(i) / width;
+      const h = 0.6 + 0.25 * Math.sin(x * 7 + seed) + 0.12 * Math.sin(x * 17 + seed * 1.7) + 0.05 * Math.sin(x * 41 + seed * 2.3);
+      pos.setY(i, -height / 2 + height * Math.max(0.2, h));
+    }
+  }
+  const a = new Color(foot);
+  const c = new Color(crest);
+  const tmp = new Color();
+  const cols = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const k = (pos.getY(i) + height / 2) / height;
+    tmp.copy(a).lerp(c, k);
+    cols.set([tmp.r, tmp.g, tmp.b], i * 3);
+  }
+  g.setAttribute('color', new BufferAttribute(cols, 3));
+  b.add(g, MAT.mountain, [0, height / 2 - 0.5, z]);
+};
+
+/** A tree line on the far hills: rounded crowns and cypress-like spires as simple shapes (they are hazed anyway). */
+export const treeLine = (b: Batch, z: number, width: number, count: number, seed: number) => {
+  let s = seed;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < count; i++) {
+    const x = (r() - 0.5) * width;
+    const zz = z + (r() - 0.5) * 6;
+    const h = 2.2 + r() * 2.6;
+    if (r() < 0.35) b.add(new ConeGeometry(h * 0.18, h * 1.3, 6), MAT.mountain, [x, h * 0.65, zz]);
+    else b.add(new SphereGeometry(h * 0.42, 7, 5), MAT.mountain, [x, h * 0.55, zz], 0, [1, 0.85, 1]);
+  }
+};
 
 /** Palm: a curved, ringed trunk (bark texture) and a crown of drooping fronds with painted leaflets. */
 export const palm = (b: Batch, x: number, z: number, h: number, lean: number) => {
@@ -134,12 +214,15 @@ export const mountains = (b: Batch, z: number, width: number, height: number, se
     }
   }
   g.computeVertexNormals();
-  // vertex colours: misty and light at the foot, a little deeper towards the ridge (aerial perspective)
+  // vertex colours: forested green-blue slopes at the foot, misty blue rock towards the ridge (aerial perspective)
+  const foot = new Color('#6F8F86');
+  const ridge = new Color('#AFBCD3');
+  const tmp = new Color();
   const cols = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const k = (pos.getY(i) + height / 2) / height;
-    const v = 1.18 - 0.32 * k;
-    cols.set([v, v, v * 1.02], i * 3);
+    tmp.copy(foot).lerp(ridge, Math.min(1, k * 1.25));
+    cols.set([tmp.r, tmp.g, tmp.b], i * 3);
   }
   g.setAttribute('color', new BufferAttribute(cols, 3));
   b.add(g, MAT.mountain, [0, height / 2 - 0.5, z]);

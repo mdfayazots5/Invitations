@@ -31,7 +31,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import {isForcedDpr, pixelRatio} from '../dpr';
-import {createDrape, createLake, dome, hall, mandap, minaret, mountains, mughalArch, palm, pine} from './architecture';
+import {createDrape, createLake, cypress, hills, mandap, mosque, mountains, mughalArch, palm, pine, treeLine} from './architecture';
 import {flowerBed, flowersAlong} from './flowers';
 import {Batch, glowTexture, groundPlane, lotusMaterial, MAT, shadowMaterial} from './kit';
 import {bushes, createClouds, grassField, hedge, wind} from './vegetation';
@@ -45,6 +45,8 @@ import {camPath, lookPath, newPalette, paletteAt, STATIONS} from './stations';
 export const SHOW_COUPLE = false;
 
 const LAST = STATIONS.length - 1;
+/** Colonnade size (invitation and Urdu pages): height and where the pointed opening starts. */
+const ARCH = {h: 6.4, spring: 3.0};
 const bump = (p: number, at: number, width: number) => Math.max(0, 1 - Math.abs(p - at) / width);
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -133,10 +135,11 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
     statics.add(new PlaneGeometry(w, d).rotateX(-Math.PI / 2), shadowMaterial, [x, 0.03, z]);
   const hangs: Hang[] = [];
 
-  // ── ground plates (terrace → garden → lake shore → grass) ──
-  statics.add(groundPlane(90, 90, 3), MAT.terrace, [0, 0, -38]);
-  statics.add(groundPlane(160, 32, 5), MAT.grass, [0, 0, -99]);
-  statics.add(groundPlane(200, 220, 5), MAT.grass, [0, 0, -284]);
+  // ── ground: one green meadow from the courtyard to the mosque (stone only on paths and platforms); wide enough
+  //    that no edge shows on a wide desktop screen, the hills on the horizon layer close it off ──
+  statics.add(groundPlane(320, 126, 5), MAT.grass, [0, 0, -52]);
+  statics.add(groundPlane(320, 34, 5), MAT.grass, [0, 0, -176]); // the lake's far shore
+  statics.add(groundPlane(320, 210, 5), MAT.grass, [0, 0, -295]);
   // a stone path with gold edges through the courtyard, grass beds and flowers either side
   statics.add(groundPlane(3.6, 84, 1.8), MAT.stone, [0, 0.02, -40]);
   for (const side of [-1, 1]) {
@@ -197,22 +200,24 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
   beginZone(1.35, 4.4);
   // ── stations 2–3: colonnade of three pointed arches with lotus sprays ──
   const archZ = -66;
+  // Low enough that the gold top stays under the invitation text on phones and desktops: the text panel
+  // owns the upper part of the screen, the colonnade frames the garden below it.
+  const ARCH_H = ARCH.h;
   for (const x of [-6.2, 0, 6.2]) {
-    statics.add(mughalArch(5.6, 10.5, 3.4, 5.6, 1.2), MAT.blush, [x, 0, archZ]);
-    statics.add(new BoxGeometry(5.8, 0.28, 1.4), MAT.goldTrim, [x, 10.6, archZ - 0.6]);
+    statics.add(mughalArch(5.6, ARCH_H, 3.4, ARCH.spring, 1.2), MAT.blush, [x, 0, archZ]);
+    statics.add(new BoxGeometry(5.8, 0.28, 1.4), MAT.goldTrim, [x, ARCH_H + 0.1, archZ - 0.6]);
     statics.add(new BoxGeometry(5.8, 0.4, 1.5), MAT.cream, [x, 0.2, archZ - 0.6]);
-    for (const side of [-1, 1]) statics.add(new PlaneGeometry(1.05, 1.3), lotusMaterial, [x + side * 2.25, 3.2, archZ + 0.02]);
-    statics.add(new PlaneGeometry(1.3, 1.5), lotusMaterial, [x, 9.3, archZ + 0.02]);
+    for (const side of [-1, 1]) statics.add(new PlaneGeometry(1.05, 1.3), lotusMaterial, [x + side * 2.25, ARCH.spring * 0.55, archZ + 0.02]);
     shadow(x, archZ + 0.8, 6.5, 2.4);
   }
+  // a small lantern in each arch opening (below the text), none hanging down through it
+  const apex = ARCH.spring + 3.4 * 0.62;
   hangs.push(
-    {top: [0, 9.2, archZ - 0.6], chain: 0.9, scale: 0.5},
-    {top: [-6.2, 9.2, archZ - 0.6], chain: 1.3, scale: 0.45},
-    {top: [6.2, 9.2, archZ - 0.6], chain: 1.1, scale: 0.45},
-    {top: [-3.6, 12.5, -56], chain: 3.2, scale: 0.5},
-    {top: [3.8, 12.5, -58], chain: 2.6, scale: 0.5},
+    {top: [0, apex - 0.15, archZ - 0.6], chain: 0.45, scale: 0.42},
+    {top: [-6.2, apex - 0.15, archZ - 0.6], chain: 0.6, scale: 0.38},
+    {top: [6.2, apex - 0.15, archZ - 0.6], chain: 0.55, scale: 0.38},
   );
-  // small gold crescents and stars on strings, in front of the arches
+  // small gold crescents and stars hanging inside the side openings
   const star = new Shape();
   for (let i = 0; i < 10; i++) {
     const r = i % 2 ? 0.09 : 0.22;
@@ -225,11 +230,11 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
   moon.absarc(0.1, 0, 0.19, Math.PI * 1.6, Math.PI * 0.4, true);
   const starGeo = new ExtrudeGeometry(star, {depth: 0.04, bevelEnabled: false});
   const moonGeo = new ExtrudeGeometry(moon, {depth: 0.04, bevelEnabled: false, curveSegments: 8});
-  [-4.6, -2.8, -1.1, 1.3, 3.1, 4.7].forEach((x, i) => {
-    const len = 1 + ((i * 7) % 5) * 0.45;
-    const y = 11.6 - len;
-    statics.add(new CylinderGeometry(0.01, 0.01, len, 3), MAT.goldTrim, [x, y + len / 2, -61 - (i % 3)]);
-    statics.add(i % 2 ? starGeo : moonGeo, MAT.goldTrim, [x, y - 0.22, -61 - (i % 3)]);
+  [-7, -5.4, 5.4, 7].forEach((x, i) => {
+    const len = 0.5 + (i % 2) * 0.35;
+    const y = apex - 0.3 - len;
+    statics.add(new CylinderGeometry(0.01, 0.01, len, 3), MAT.goldTrim, [x, y + len / 2, archZ - 0.6]);
+    statics.add(i % 2 ? starGeo : moonGeo, MAT.goldTrim, [x, y - 0.22, archZ - 0.6]);
   });
   add(flowerBed(0, 0.1, archZ - 4, 16, 0.5, 3, 40, 1.1));
   add(bushes([[-10.6, 0.6, archZ + 1, 1.2], [10.6, 0.6, archZ + 1, 1.2], [-3.2, 0.4, archZ + 1.8, 0.6], [3.2, 0.4, archZ + 1.8, 0.6]], 70, 31));
@@ -255,16 +260,27 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
   );
   statics.add(new TubeGeometry(arc, 40, 0.16, 6), MAT.leaf);
   shadow(0, nikahZ, 7, 2.5);
-  const lake = createLake(220, 62);
-  lake.mesh.position.set(0, 0.04, -146);
+  // the lake: near shore at z −115, far shore at −159 (a meadow with pines, close enough to keep their green)
+  const lake = createLake(320, 44);
+  lake.mesh.position.set(0, 0.04, -137);
   add(lake.mesh);
   // flowering bushes along the near shore
   add(flowerBed(-6.5, 0.05, -104, 7, 0.7, 4, 40, 1.1), flowerBed(6.5, 0.05, -104, 7, 0.7, 4, 40, 1.1));
-  grassMeshes.push(grassField([[0, -106, 30, 16]], 5000, 6));
-  add(grassMeshes[grassMeshes.length - 1], bushes([[-9, 0.6, -108, 1.3], [9, 0.6, -110, 1.3], [-14, 0.6, -112, 1.5], [14, 0.6, -113, 1.5]], 70, 41));
-  for (let i = 0; i < 14; i++) {
+  grassMeshes.push(grassField([[0, -106, 30, 16], [0, -114, 60, 2.2]], 6000, 6));
+  add(
+    grassMeshes[grassMeshes.length - 1],
+    bushes([[-9, 0.6, -108, 1.3], [9, 0.6, -110, 1.3], [-14, 0.6, -112, 1.5], [14, 0.6, -113, 1.5], [-20, 0.5, -114, 1.1], [21, 0.5, -114.5, 1.2]], 70, 41),
+    // a soft flowering edge where the lawn meets the water
+    flowerBed(-12, 0.05, -114.2, 14, 0.6, 0.4, 40, 1),
+    flowerBed(12, 0.05, -114.2, 14, 0.6, 0.4, 40, 1),
+  );
+  // far shore: a band of pines and round trees along the water
+  for (let i = 0; i < 26; i++) {
     const side = i % 2 ? 1 : -1;
-    pine(statics, side * (7 + ((i * 5.3) % 22)), -178 - ((i * 3.7) % 8), 5 + ((i * 1.9) % 4));
+    const x = side * (6 + ((i * 5.3) % 34));
+    const z = -162 - ((i * 3.7) % 9);
+    if (i % 3 === 0) add(bushes([[x, 1.4, z, 2 + (i % 4) * 0.3]], 40, 50 + i));
+    else pine(statics, x, z, 5.5 + ((i * 1.9) % 4));
   }
 
   beginZone(3.9, 6.8);
@@ -322,20 +338,18 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
   beginZone(7.3, 99);
   // ── station 9: white marble mosque at golden sunset; lanterns hang in the foreground ──
   const mosqueZ = -352;
-  statics.add(groundPlane(80, 60, 3), MAT.terrace, [0, 0.01, mosqueZ + 22]);
-  add(flowerBed(-5, 0.05, mosqueZ + 26, 4, 0.4, 30, 50, 1), flowerBed(5, 0.05, mosqueZ + 26, 4, 0.4, 30, 50, 1));
-  hall(statics, 0, mosqueZ, 22, 7, 9, 5);
-  dome(statics, 0, 7, mosqueZ, 4.2);
-  dome(statics, -7, 7, mosqueZ, 1.9);
-  dome(statics, 7, 7, mosqueZ, 1.9);
-  hall(statics, 0, mosqueZ + 5.2, 6, 8.5, 1.6, 1); // the central iwan
-  for (const [x, z] of [
-    [-14, mosqueZ + 3],
-    [14, mosqueZ + 3],
-    [-16, mosqueZ - 4],
-    [16, mosqueZ - 4],
-  ])
-    minaret(statics, x, z, 21, 0.75);
+  // A Mughal garden on the meadow: a marble platform under the mosque, marble walks either side of the pool,
+  // flower beds and rows of cypress along them.
+  statics.add(new BoxGeometry(38, 0.3, 20), MAT.terrace, [0, 0.15, mosqueZ + 1]);
+  statics.add(groundPlane(16, 3, 3), MAT.terrace, [0, 0.02, mosqueZ + 12.5]); // walk from the pool to the iwan
+  for (const side of [-1, 1]) {
+    statics.add(groundPlane(1.4, 30, 3), MAT.terrace, [side * 3.1, 0.02, mosqueZ + 24]);
+    for (let k = 0; k < 5; k++) cypress(statics, side * 9, mosqueZ + 10 + k * 4, 5.6 + (k % 2) * 0.7);
+  }
+  grassMeshes.push(grassField([[-8, mosqueZ + 24, 8, 30], [8, mosqueZ + 24, 8, 30]], 5000, 9));
+  add(grassMeshes[grassMeshes.length - 1]);
+  add(flowerBed(-5.6, 0.05, mosqueZ + 26, 3, 0.4, 26, 50, 1), flowerBed(5.6, 0.05, mosqueZ + 26, 3, 0.4, 26, 50, 1));
+  mosque(statics, 0, mosqueZ);
   // reflecting pool: the same water shader as the lake
   const pool = createLake(4, 26);
   pool.mesh.position.set(0, 0.05, mosqueZ + 22);
@@ -407,20 +421,29 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
   };
   const palaceMat = hazed(MAT.marble);
   const palaceTrim = hazed(MAT.goldTrim);
+  // the mosque the journey ends at (same builder as the closing page), far away on the hero's horizon
   const palace = new Batch();
-  hall(palace, 0, 0, 30, 9, 8, 7);
-  dome(palace, 0, 9, 0, 6);
-  dome(palace, -10, 9, 0, 2.6);
-  dome(palace, 10, 9, 0, 2.6);
-  minaret(palace, -18, 0, 26, 0.9);
-  minaret(palace, 18, 0, 26, 0.9);
+  mosque(palace, 0, 0);
   const palaceMeshes = palace.build();
   palaceMeshes.forEach((m) => {
     m.material = (m.material as Material) === MAT.goldTrim ? palaceTrim : palaceMat;
     m.position.z = -118;
-    m.scale.setScalar(1.25);
+    m.scale.setScalar(1.6);
     horizon.add(m);
   });
+  // countryside: two rows of rolling hills and a tree line, behind every daytime page, hazed towards the horizon
+  const hillMat = new MeshBasicMaterial({color: '#FFFFFF', fog: false, transparent: true, vertexColors: true});
+  const treeMat = new MeshBasicMaterial({color: '#6F9478', fog: false, transparent: true});
+  const country = new Batch();
+  hills(country, -132, 520, 9, 2.2, '#8FAE8C', '#A9BFB6');
+  hills(country, -112, 460, 5.5, 5.1, '#7FA477', '#94B48A');
+  const countryMeshes = country.build();
+  const trees = new Batch();
+  treeLine(trees, -108, 300, 90, 7);
+  const treeMeshes = trees.build();
+  countryMeshes.forEach((m) => (m.material = hillMat));
+  treeMeshes.forEach((m) => (m.material = treeMat));
+  horizon.add(...countryMeshes, ...treeMeshes);
   // mountains are flat haze (unlit), tinted towards the horizon colour every frame
   const mountainMat = new MeshBasicMaterial({color: '#9FB3CB', fog: false, transparent: true, vertexColors: true});
   const range = new Batch();
@@ -525,17 +548,24 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
 
     // horizon layer
     horizon.position.set(camera.position.x, 0, camera.position.z);
-    const pw = bump(cp, 1.15, 0.9);
+    // the mosque on the hero's horizon fades out before the invitation page (nothing ghosts in behind the text)
+    const pw = cp < 1.15 ? bump(cp, 1.15, 0.9) : bump(cp, 1.15, 0.55);
     const mw = Math.max(bump(cp, 4, 1.2), 0);
+    // countryside: daytime pages (hero → Nikah, and the closing); gone for the dusk path and the lantern sky
+    const cw = MathUtils.clamp((5.1 - cp) / 0.6, 0, 1) + MathUtils.clamp((cp - 8.2) / 0.6, 0, 1);
     palaceMat.opacity = palaceTrim.opacity = pw;
     palaceMat.color.set('#F4EFE8').lerp(pal.horizon, 0.35);
     palaceMat.emissive.copy(pal.horizon).multiplyScalar(0.12);
     mountainMat.opacity = mw;
-    mountainMat.color.set('#9FB3CB').lerp(pal.horizon, 0.22);
-    palaceMeshes.forEach((m) => (m.visible = pw > 0.01));
-    horizon.children.forEach((m) => {
-      if (!palaceMeshes.includes(m as Mesh)) m.visible = mw > 0.01;
-    });
+    mountainMat.color.set('#FFFFFF').lerp(pal.horizon, 0.18);
+    hillMat.opacity = treeMat.opacity = Math.min(1, cw);
+    hillMat.color.set('#FFFFFF').lerp(pal.horizon, 0.3);
+    treeMat.color.set('#6F9478').lerp(pal.horizon, 0.38);
+    for (const m of horizon.children) {
+      if (palaceMeshes.includes(m as Mesh)) m.visible = pw > 0.01;
+      else if (countryMeshes.includes(m as Mesh) || treeMeshes.includes(m as Mesh)) m.visible = cw > 0.01;
+      else if (m !== clouds.group) m.visible = mw > 0.01;
+    }
 
     lanterns.update(t);
     if (!opts.reducedMotion) {

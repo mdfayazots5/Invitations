@@ -20,8 +20,8 @@
 - Hosts: Mrs. Late Abdul Rahmath Sahab (Urdu: اہلیہ عبدالرحمت صاحب مرحوم ⚠ fluent reader to check)
 - Host line: Solicit your gracious presence on the auspicious occasion of the Valima Ceremony of her son
 - Parents line for the other person: Daughter of Mrs. & Mr. Khamru Jama Khan Sahab (Urdu: جناب قمرو جامع خان صاحب و اہلیہ ⚠ fluent reader to check — spelling copied from card)
-- Blessings label / names: With the Blessings of: / Late Mrs. & Mr. Abdul Khader Sahab Pattedar (Konayapally)
-  - Urdu: دعاؤں کے سائے میں: عبدالقادر صاحب و اہلیہ مرحومین پٹے دار (کونیہ پلی) ⚠ fluent reader to check
+- Blessings label / names: With the Blessings of: / Late Mrs. & Mr. Abdul Khader Sahab (the family asked not to show "Pattedar" or "(Konayapally)")
+  - Urdu: دعاؤں کے سائے میں: عبدالقادر صاحب و اہلیہ مرحومین ⚠ fluent reader to check
 - Opening line: In the name of Allah, the Most Beneficent, the Most Merciful
 - Bismillah: **yes** (Arabic calligraphy بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ ⚠ fluent reader to check) · Quran verse: no · Dua for the couple: no (card has none)
 - Urdu welcome line: آپ کی تشریف آوری و شرفِ ہم طعامی موجبِ تشکر ⚠ fluent reader to check

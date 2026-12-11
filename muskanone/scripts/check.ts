@@ -111,6 +111,10 @@ const run = async () => {
       check(`${width}: all sections in order`, (await page.$$eval('#app > .sec', (els) => els.map((e) => e.id))).join() === SECTIONS.join());
       const hidden = await page.$$eval('[data-reveal], [data-hl]', (els) => els.filter((e) => getComputedStyle(e).opacity !== '1').length);
       check(`${width}: every revealed item is shown`, hidden === 0, `${hidden} still hidden`);
+      // The family asked not to show these after the elders' names (English and Urdu).
+      const text = await page.evaluate(() => document.body.innerText);
+      const banned = ['Pattedar', 'Konayapally', 'پٹے دار', 'کونیہ پلی'].filter((w) => text.toLowerCase().includes(w.toLowerCase()));
+      check(`${width}: no Pattedar / Konayapally`, banned.length === 0, banned.join(', '));
       check(`${width}: no sideways scroll`, (await page.evaluate(() => document.documentElement.scrollWidth)) <= width);
       const tall = await page.$$eval('#app > .sec', (els) => els.filter((e) => e.getBoundingClientRect().height > innerHeight + 2).map((e) => e.id));
       check(`${width}: every section fits one screen`, tall.length === 0, tall.join(', '));
