@@ -65,7 +65,7 @@ export const C = {
   },
 
   /** RSVP replies open WhatsApp to this number (country code, digits only). */
-  rsvpWhatsApp: '919515824929',
+  rsvpWhatsApp: '917095441960',
 
   events: [
     {
