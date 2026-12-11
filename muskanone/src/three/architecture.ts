@@ -113,6 +113,15 @@ export const mosque = (b: Batch, x: number, z: number) => {
 
 // ───────────────────────── nature ─────────────────────────
 
+/** A broadleaf tree: a short trunk and a full, rounded crown of three overlapping lobes. */
+export const roundTree = (b: Batch, x: number, z: number, h: number) => {
+  b.add(new CylinderGeometry(0.14, 0.2, h * 0.4, 6), MAT.trunk, [x, h * 0.2, z]);
+  const r = h * 0.3;
+  b.add(new SphereGeometry(r, 8, 6), MAT.crown, [x, h * 0.62, z], 0, [1, 0.9, 1]);
+  b.add(new SphereGeometry(r * 0.75, 7, 5), MAT.crown, [x - r * 0.6, h * 0.52, z + 0.2]);
+  b.add(new SphereGeometry(r * 0.7, 7, 5), MAT.crown, [x + r * 0.62, h * 0.55, z - 0.2]);
+};
+
 /** Italian cypress: a slim dark-green spire (Mughal gardens line their walks with them). */
 export const cypress = (b: Batch, x: number, z: number, h: number) => {
   b.add(new CylinderGeometry(0.1, 0.14, h * 0.15, 5), MAT.trunk, [x, h * 0.07, z]);
@@ -230,29 +239,42 @@ export const mountains = (b: Batch, z: number, width: number, height: number, se
 
 // ───────────────────────── water ─────────────────────────
 
-/** Calm lake: a gradient "reflection" of the sky colours with slow ripple lines (no render target). */
-export const createLake = (w: number, d: number) => {
+/**
+ * Calm water (no render target): teal-blue where you look down into it, the sky mirrored towards the distance,
+ * only a thin band of the sunset colour, moving ripples and light streaks. With `shore`, a soft dark-green
+ * reflection of the trees on the far bank runs along the far edge (the lake; the mosque's pool has none).
+ */
+export const createLake = (w: number, d: number, shore = false) => {
   const mat = new ShaderMaterial({
-    uniforms: {uTop: {value: new Color()}, uHorizon: {value: new Color()}, uTime: {value: 0}},
+    uniforms: {uTop: {value: new Color()}, uHorizon: {value: new Color()}, uTime: {value: 0}, uShore: {value: shore ? 1 : 0}},
     toneMapped: false,
     vertexShader: /* glsl */ `
       varying vec2 vUv; varying vec3 vWorld;
       void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uTop, uHorizon; uniform float uTime;
+      uniform vec3 uTop, uHorizon; uniform float uTime, uShore;
       varying vec2 vUv; varying vec3 vWorld;
       float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       void main() {
         vec3 toEye = normalize(cameraPosition - vWorld);
-        // fresnel: grazing angles reflect the bright horizon, looking down shows deeper, bluer water
+        // fresnel: looking down shows the teal water itself, towards the distance it mirrors the sky
         float fres = pow(1.0 - max(toEye.y, 0.0), 3.0);
-        vec3 deep = mix(uTop, vec3(0.32, 0.5, 0.58), 0.45) * 0.85;
-        vec3 col = mix(deep, uHorizon * 1.02, clamp(fres * 1.15, 0.0, 1.0));
-        // soft ripples moving across
+        vec3 deep = mix(vec3(0.10, 0.27, 0.33), uTop * 0.55, 0.25);
+        vec3 sky = mix(uTop, uHorizon, 0.3);
+        vec3 col = mix(deep, sky, clamp(fres * 0.85, 0.0, 0.7));
+        // the sunset colour only as a thin shine towards the far side
+        col = mix(col, uHorizon, smoothstep(0.55, 0.85, vUv.y) * (1.0 - uShore * smoothstep(0.82, 0.9, vUv.y)) * 0.35);
+        // far bank: the trees mirrored under it, a dark green band with a wavy, rippled lower edge
+        float edge = 0.86 + 0.025 * sin(vWorld.x * 0.45) + 0.015 * sin(vWorld.x * 1.7 + 1.3);
+        float refl = uShore * smoothstep(edge - 0.02, edge + 0.03, vUv.y);
+        refl *= 0.75 + 0.25 * sin(vWorld.z * 9.0 + uTime * 1.1 + sin(vWorld.x * 2.0) * 1.5);
+        col = mix(col, mix(vec3(0.08, 0.16, 0.10), uTop * 0.35, 0.25), refl * 0.7);
+        // ripples moving across, and long light streaks on them
         float w1 = sin(vWorld.z * 2.2 + uTime * 0.8 + sin(vWorld.x * 0.35) * 2.5);
         float w2 = sin(vWorld.x * 1.3 - vWorld.z * 0.7 + uTime * 0.5);
-        col *= 0.96 + 0.04 * (w1 * 0.6 + w2 * 0.4);
-        col = mix(col, vec3(1.0), smoothstep(0.985, 1.0, w1) * 0.35 * fres);
+        col *= 0.9 + 0.1 * (w1 * 0.6 + w2 * 0.4);
+        float streak = smoothstep(0.96, 1.0, sin(vWorld.z * 3.1 + uTime * 1.2 + sin(vWorld.x * 0.18 + uTime * 0.3) * 3.0));
+        col = mix(col, vec3(1.0, 0.97, 0.9), streak * 0.4 * (0.3 + fres) * (1.0 - refl * 0.6));
         // sun glitter: sparse twinkling points in the far band
         vec2 cell = floor(vWorld.xz * vec2(3.0, 1.5));
         float g = hash(cell);

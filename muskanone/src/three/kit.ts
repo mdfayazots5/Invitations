@@ -28,6 +28,7 @@ export const MAT = {
   bark: new MeshStandardMaterial({color: '#FFFFFF', map: barkTexture, roughness: 0.95}),
   pine: new MeshStandardMaterial({color: '#5E8C74', roughness: 0.85, flatShading: true}),
   cypress: new MeshStandardMaterial({color: '#4F7A5C', roughness: 0.9, flatShading: true}),
+  crown: new MeshStandardMaterial({color: '#6E9A63', roughness: 0.9, flatShading: true}),
   trunk: new MeshStandardMaterial({color: '#A88A6A', roughness: 0.9}),
   terrace: new MeshStandardMaterial({color: '#F3E6D6', map: marbleTexture, roughness: 0.9}),
   grass: new MeshStandardMaterial({color: '#FFFFFF', map: grassTexture, roughness: 1}),

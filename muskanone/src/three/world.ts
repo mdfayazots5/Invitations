@@ -31,7 +31,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import {isForcedDpr, pixelRatio} from '../dpr';
-import {createDrape, createLake, cypress, hills, mandap, mosque, mountains, mughalArch, palm, pine, treeLine} from './architecture';
+import {createDrape, createLake, cypress, hills, mandap, mosque, mountains, mughalArch, palm, pine, roundTree, treeLine} from './architecture';
 import {flowerBed, flowersAlong} from './flowers';
 import {Batch, glowTexture, groundPlane, lotusMaterial, MAT, shadowMaterial} from './kit';
 import {bushes, createClouds, grassField, hedge, wind} from './vegetation';
@@ -261,7 +261,7 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
   statics.add(new TubeGeometry(arc, 40, 0.16, 6), MAT.leaf);
   shadow(0, nikahZ, 7, 2.5);
   // the lake: near shore at z −115, far shore at −159 (a meadow with pines, close enough to keep their green)
-  const lake = createLake(320, 44);
+  const lake = createLake(320, 44, true);
   lake.mesh.position.set(0, 0.04, -137);
   add(lake.mesh);
   // flowering bushes along the near shore
@@ -275,11 +275,11 @@ export const createWorld = (canvas: HTMLCanvasElement, opts: {reducedMotion: boo
     flowerBed(12, 0.05, -114.2, 14, 0.6, 0.4, 40, 1),
   );
   // far shore: a band of pines and round trees along the water
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 34; i++) {
     const side = i % 2 ? 1 : -1;
     const x = side * (6 + ((i * 5.3) % 34));
     const z = -162 - ((i * 3.7) % 9);
-    if (i % 3 === 0) add(bushes([[x, 1.4, z, 2 + (i % 4) * 0.3]], 40, 50 + i));
+    if (i % 3 === 0) roundTree(statics, x, z, 5 + (i % 4) * 0.6);
     else pine(statics, x, z, 5.5 + ((i * 1.9) % 4));
   }
 
