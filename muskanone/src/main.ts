@@ -247,11 +247,26 @@ const startWorld = async (): Promise<World | null> => {
   }
 };
 
+/** The 3D station of each page (station 0 is the intro drapes), by section id: see src/three/stations.ts. */
+const STATION_OF: Record<string, number> = {hero: 1, invitation: 2, urdu: 3, nikah: 4, valima: 5, countdown: 6, rsvp: 7, venues: 8, closing: 9};
+
 /**
- * Station progress from the page scroller: every page is exactly one screen, so page k (0 = hero) is station k + 1,
- * and between pages the camera is between their stations. The page on screen always shows its own scene.
+ * Station progress from the page scroller: every page is exactly one screen. The page on screen always shows its
+ * own scene, and between two pages the camera is between their stations. Pages can be hidden (?video hides the
+ * countdown, RSVP and venues), so the station comes from each visible page's id, not from its position.
  */
-const pageProgress = (app: HTMLElement) => 1 + app.scrollTop / Math.max(1, app.clientHeight);
+let pageStations: number[] | null = null;
+const pageProgress = (app: HTMLElement) => {
+  // worked out once (which pages are hidden never changes), so scrolling never reads the layout
+  pageStations ??= Array.from(app.querySelectorAll<HTMLElement>(':scope > .sec'))
+    .filter((s) => getComputedStyle(s).display !== 'none')
+    .map((s, k) => STATION_OF[s.id] ?? k + 1);
+  const f = app.scrollTop / Math.max(1, app.clientHeight);
+  const i = Math.max(0, Math.min(pageStations.length - 1, Math.floor(f)));
+  const a = pageStations[i];
+  const b = pageStations[i + 1] ?? a;
+  return a + (b - a) * Math.min(1, Math.max(0, f - i));
+};
 
 const boot = () => {
   document.body.insertAdjacentHTML('afterbegin', artDefs());
