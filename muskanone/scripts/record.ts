@@ -178,6 +178,9 @@ const run = async () => {
     await tap(page, HD.width / 2, HD.height * 0.5, 18);
     await wait(page, 3200);
     // hero hold while the gold bar scratches itself and the dates appear
+    // (?noscroll leaves the auto-scratch to this script, after the same delay the site uses)
+    await wait(page, 3000);
+    await warped.evaluate(() => (window as unknown as {__invite: {scratch: () => void}}).__invite.scratch());
     await warped.waitForSelector('.scratch.done', {timeout: 8000 / SLOW});
     await wait(page, 1500);
 
