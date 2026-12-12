@@ -46,9 +46,9 @@
     "enabled": true,
     "file": "music.mp3",
     "title": "vidssave.com Adobe Premiere Pro Muslim Wedding Title _ Musli",
-    "volume": 1,
-    "fadeInSec": 2.5,
+    "volume": 0.85,
+    "fadeInSec": 1.5,
     "startAtSec": 8,
-    "loop": false
+    "loop": true
   }
 }
